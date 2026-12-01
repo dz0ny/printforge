@@ -19,6 +19,10 @@ The rules:
 - A column without a name holds the picture of the part. The path is relative to the folder of `BOM.md`.
 - `Part` names the part and `Qty` is a whole number. Any other columns are free, but keep them the same in every table.
 - A cell may hold text, `code`, **bold**, a link and a picture, written as Markdown or as `<a href>` and `<img src>`.
+  `<br>` starts a new line in a cell.
+- A row may name the parts of the model it stands for in a comment, which GitHub does not show:
+  `<!-- parts: left panel, right panel -->`. The parts view shows the row under such a part when it is open.
+  Without the comment a row belongs to the part with the same name as its `Part` cell.
 
 `parse` returns the list as plain data and names what does not follow the rules in `problems`.
 """
@@ -28,6 +32,7 @@ import re
 from pathlib import Path
 
 NAMES = ("BOM.md", "bom.md", "Bom.md")
+MODELS = re.compile(r"<!--\s*parts:\s*(.*?)\s*-->")
 PICTURES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}
 INLINE = re.compile(
     r"""<img\b[^>]*?\bsrc=["'](?P<src>[^"']+)["'][^>]*>"""
@@ -35,7 +40,8 @@ INLINE = re.compile(
     r"""|<a\b[^>]*?\bhref=["'](?P<href>[^"']+)["'][^>]*>(?P<atext>.*?)</a>"""
     r"""|\[(?P<mtext>[^\]]+)\]\((?P<mhref>[^)\s]+)\)"""
     r"""|`(?P<code>[^`]+)`|<code>(?P<hcode>.*?)</code>"""
-    r"""|\*\*(?P<bold>[^*]+)\*\*""",
+    r"""|\*\*(?P<bold>[^*]+)\*\*"""
+    r"""|(?P<br><br\s*/?>)""",
     re.S,
 )
 
@@ -75,6 +81,8 @@ def inline(text):
                 add("link", text=label, url=url)
             else:                                   # Never hand the page a script or a local address to open.
                 add("text", text=label)
+        elif m["br"]:
+            pieces.append({"kind": "break"})
         elif m["code"] or m["hcode"]:
             add("code", text=plain(m["code"] or m["hcode"]))
         else:
@@ -117,12 +125,12 @@ def parse(text):
             title = plain(line[2:].strip())
         elif line.startswith("## "):
             flush()
-            section = {"heading": plain(line[3:].strip()), "text": [], "columns": [], "rows": []}
+            section = {"heading": plain(line[3:].strip()), "text": [], "columns": [], "rows": [], "models": []}
             sections.append(section)
         elif line.lstrip().startswith("|") and i < len(lines) and re.fullmatch(r"\s*\|?[\s:|-]+\|?\s*", lines[i]) and "-" in lines[i]:
             flush()
             if section is None:
-                section = {"heading": "", "text": [], "columns": [], "rows": []}
+                section = {"heading": "", "text": [], "columns": [], "rows": [], "models": []}
                 sections.append(section)
             if section["columns"]:
                 problems.append(f"{section['heading'] or 'the list'}: more than one table, the rows are joined")
@@ -133,6 +141,8 @@ def parse(text):
                 row = cells(lines[i])
                 row += [""] * (len(columns) - len(row))
                 section["rows"].append([inline(c) for c in row[:len(section["columns"])]])
+                named = MODELS.search(lines[i])
+                section["models"].append([n.strip() for n in named[1].split(",") if n.strip()] if named else [])
                 i += 1
         elif not line.strip():
             flush()

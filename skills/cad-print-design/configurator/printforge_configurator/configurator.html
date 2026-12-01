@@ -211,6 +211,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
         <a id="partStl" class="btn" title="As placed in the assembly" hidden>Download STL</a>
       </div>
       <div id="partList" class="card absolute left-3 top-14 flex max-h-[calc(100%-68px)] w-56 flex-col gap-0.5 overflow-y-auto !px-1.5 !py-1.5 max-md:max-h-[40%] max-md:w-44" hidden></div>
+      <div id="partCard" class="card absolute right-3 top-14 z-10 flex max-h-[calc(100%-124px)] w-[22rem] flex-col gap-3 overflow-y-auto text-[13px] max-md:bottom-14 max-md:left-3 max-md:top-auto max-md:max-h-[42%] max-md:w-auto" hidden></div>
       <div id="partMsg" class="card absolute left-1/2 top-[60px] flex -translate-x-1/2 items-center gap-2" hidden></div>
     </section>
   </section>
@@ -1987,10 +1988,73 @@ function showPart() {
   $('partStl').href = p.url;
   $('partStl').download = `${p.name.replace(/[^\w.-]+/g, '_')}.stl`;
 }
+// The rows of BOM.md that stand for the open part: the description first, then the short cells as facts and the
+// long ones as text.
+let partBomSeq = 0;
+async function showPartBom() {
+  const card = $('partCard'), p = partSel, seq = ++partBomSeq;
+  card.hidden = true;
+  if (!p || $('modeSeg').querySelector('[data-mode="bom"]').hidden) return;
+  let data;
+  try { data = await (await fetch('/api/bom')).json(); } catch (e) { return; }
+  if (seq !== partBomSeq || !data.ok || partSel !== p) return;
+  const name = p.name.toLowerCase(), blocks = [];
+  for (const s of data.sections) {
+    if (s.part == null) continue;
+    s.rows.forEach((row, i) => {
+      const models = (s.models && s.models[i]) || [];
+      const own = models.length ? models.some((m) => m.toLowerCase() === name) : bomText(row[s.part]).trim() === name;
+      if (!own) return;
+      const block = bomNode('div', 'flex flex-col gap-1.5 border-line [&+&]:border-t [&+&]:pt-3');
+      const head = bomNode('div', 'flex items-center gap-2.5');
+      const pic = s.picture == null ? [] : row[s.picture].filter((x) => x.kind === 'image');
+      if (pic.length) bomInline(head, pic.slice(0, 1));
+      const title = bomNode('div', 'min-w-0 flex-1');
+      const what = bomNode('div', 'font-semibold leading-snug'); bomInline(what, row[s.part]);
+      title.append(what, bomNode('div', 'text-xs text-muted', `Bill of materials · ${s.heading}`));
+      head.append(title);
+      const facts = bomNode('div', 'flex flex-wrap gap-1.5'), long = [];
+      s.columns.forEach((c, k) => {
+        if (k === s.picture || k === s.part) return;
+        const text = row[k].map((x) => x.text || '').join('').trim();
+        if (!text) return;
+        if (text.length > 48 || row[k].some((x) => x.kind !== 'text')) { long.push([c, row[k]]); return; }
+        const chip = bomNode('span', 'rounded-full border border-line bg-bg px-2 py-0.5 tabular-nums');
+        chip.append(bomNode('span', 'text-muted', `${c} `), bomNode('strong', '', text));
+        facts.append(chip);
+      });
+      block.append(head);
+      if (facts.children.length) block.append(facts);
+      for (const [c, cell] of long) {
+        // The text before the first line break is the description; the lines after it are the details.
+        const cut = cell.findIndex((x) => x.kind === 'break');
+        const lead = bomNode('p', 'leading-snug'); bomInline(lead, cut < 0 ? cell : cell.slice(0, cut));
+        block.append(lead);
+        if (cut >= 0) {
+          const more = bomNode('details', 'rounded-md border border-line bg-bg px-2 py-1'); more.open = true;
+          more.append(bomNode('summary', 'cursor-pointer text-xs font-medium text-muted', `${c}: details`));
+          const body = bomNode('div', 'mt-1 flex flex-col gap-1.5 leading-snug');
+          let line = bomNode('div');
+          for (const x of cell.slice(cut + 1)) {
+            if (x.kind === 'break') { body.append(line); line = bomNode('div'); } else bomInline(line, [x]);
+          }
+          body.append(line); more.append(body); block.append(more);
+        }
+      }
+      blocks.push(block);
+    });
+  }
+  if (!blocks.length) return;
+  if (data.stale) blocks.push(bomNode('div', 'text-xs text-muted', `${data.file} is older than the model: rebuild it.`));
+  card.replaceChildren(...blocks);
+  card.scrollTop = 0;
+  card.hidden = false;
+}
 function pickPart(p) {
   if (!viewer || !partsMode || (!p && !partSel)) return;
   partSel = viewer.isolate(p ? p.index : null);
   showPart();
+  showPartBom();
 }
 $('partBack').addEventListener('click', () => pickPart(null));
 $('exSlider').addEventListener('input', (e) => viewer && viewer.setExplode(Number(e.target.value) / 100 * 1.5));
@@ -2020,6 +2084,7 @@ function bomInline(parent, pieces, big) {
       parent.append(a);
     } else if (p.kind === 'code') parent.append(bomNode('code', 'rounded bg-bg px-1 font-mono text-xs', p.text));
     else if (p.kind === 'bold') parent.append(bomNode('strong', '', p.text));
+    else if (p.kind === 'break') parent.append(bomNode('br'));
     else parent.append(document.createTextNode(p.text));
   }
 }
