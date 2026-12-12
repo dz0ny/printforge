@@ -33,6 +33,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 RANGE = re.compile(r"\[\s*(-?\d+(?:\.\d+)?)\s*:\s*(-?\d+(?:\.\d+)?)\s*\]\s*\.?\s*$")
+# A text setting ends its comment with [text], or [text:24] for at most 24 characters.
+TEXT_TAG = re.compile(r"\[\s*text\s*(?::\s*(\d+))?\s*\]\s*\.?\s*$")
+TEXT_MAX = 40
+# A dropdown: an int setting whose comment ends with [choice: smooth, ribs, rings]; the value is the index.
+CHOICE = re.compile(r"\[\s*choice\s*:\s*([^\]]+)\]\s*\.?\s*$")
 DEF_NODES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 
 
@@ -51,12 +56,12 @@ def head_nodes(tree):
 
 
 def literal(node):
-    """The number or bool literal an assignment holds, or None. `-8.0` counts as a literal."""
+    """The number, bool or string literal an assignment holds, or None. `-8.0` counts as a literal."""
     v = node.value
     if isinstance(v, ast.UnaryOp) and isinstance(v.op, ast.USub) and isinstance(v.operand, ast.Constant) \
             and type(v.operand.value) in (int, float):
         return -v.operand.value
-    if isinstance(v, ast.Constant) and type(v.value) in (bool, int, float):
+    if isinstance(v, ast.Constant) and type(v.value) in (bool, int, float, str):
         return v.value
     return None
 
@@ -85,13 +90,29 @@ def num(text):
     return float(text) if "." in text else int(text)
 
 
+def kind(value):
+    return "bool" if isinstance(value, bool) else "text" if isinstance(value, str) else "number"
+
+
 def param_of(node, lines):
     value = literal(node)
     raw = lines[node.end_lineno - 1].encode("utf-8")
     rest = raw[node.end_col_offset:].decode("utf-8", "replace")
     desc = rest.split("#", 1)[1].strip() if "#" in rest else ""
-    p = {"name": node.targets[0].id, "value": value,
-         "type": "bool" if isinstance(value, bool) else "number", "description": desc}
+    p = {"name": node.targets[0].id, "value": value, "type": kind(value), "description": desc}
+    if p["type"] == "text":
+        m = TEXT_TAG.search(desc)
+        if m:
+            p["description"] = desc[:m.start()].strip()
+            p["maxlen"] = int(m.group(1)) if m.group(1) else TEXT_MAX
+        return p
+    m = CHOICE.search(desc)
+    if m and type(value) is int:
+        p["description"] = desc[:m.start()].strip()
+        p["type"] = "choice"
+        p["options"] = [o.strip() for o in m.group(1).split(",") if o.strip()]
+        p["min"], p["max"] = 0, len(p["options"]) - 1
+        return p
     m = RANGE.search(desc)
     if m:
         p["description"] = desc[:m.start()].strip()
@@ -123,11 +144,11 @@ def parse_model(path):
                         title = text
                         icons[title] = icon
                 pending = []
-                # Only a setting with a [min:max] range is shown; a switch takes [0:1].
+                # Only a setting with a [min:max] range is shown; a switch takes [0:1], a text [text].
                 # The others are fixed design values and stay in the script.
                 if is_param(node):
                     p = param_of(node, lines)
-                    if "min" in p:
+                    if "min" in p or "maxlen" in p:
                         groups.setdefault(title or "Settings", []).append(p)
             continue
         if lineno in covered:
@@ -154,6 +175,10 @@ def check_values(values, table):
             raise BadRequest(f"unknown parameter: {name}")
         if table[name]["type"] == "bool":
             ok = isinstance(v, bool)
+        elif table[name]["type"] == "choice":
+            ok = isinstance(v, int) and not isinstance(v, bool) and table[name]["min"] <= v <= table[name]["max"]
+        elif table[name]["type"] == "text":
+            ok = isinstance(v, str) and len(v) <= table[name].get("maxlen", TEXT_MAX) and "\n" not in v
         else:
             ok = isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
         if not ok:
@@ -161,6 +186,8 @@ def check_values(values, table):
 
 
 def coerce(old, new):
+    if type(old) is str:
+        return str(new)
     if type(old) is bool:
         return bool(new)
     if type(old) is int:
@@ -170,6 +197,8 @@ def coerce(old, new):
 
 def fmt(old, new):
     """Source text for a new value, following the type of the old literal."""
+    if type(old) is str:
+        return json.dumps(str(new), ensure_ascii=False)  # A JSON string is a Python string literal too.
     if type(old) is bool:
         return "True" if new else "False"
     if type(old) is int and float(new).is_integer():
@@ -408,6 +437,18 @@ def section_items(last, ns):
     return [(f"part {i + 1}", p) for i, p in enumerate(pieces)]
 
 
+def print_items(last, ns):
+    """Return the printed parts as (name, shape) pairs, for the Parts tab and its downloads.
+
+    A model can define print_parts() -> {name: shape} with each part in its print orientation.
+    Next come parts() and the pieces of build(), in the use frame.
+    """
+    fn = ns.get("print_parts")
+    if callable(fn):
+        return list(fn().items())
+    return section_items(last, {"parts": ns.get("parts")} if callable(ns.get("parts")) else {})
+
+
 def worker(model_path):
     """Read one JSON request per line on stdin and answer one JSON line on stdout.
 
@@ -448,10 +489,10 @@ def worker(model_path):
                     shapes = hook() if callable(hook) else last
                     reply = {"ok": True, "views": backend_for(shapes).drawing(shapes, Path(req["out"]))}
                 elif req["cmd"] == "parts":
-                    # One STL per part, for the section view: the page cuts them itself.
+                    # One STL per part: for the section view, which cuts them itself, or the Parts tab.
                     if last is None:
                         raise RuntimeError("no build yet")
-                    items = section_items(last, last_ns)
+                    items = (print_items if req.get("kind") == "print" else section_items)(last, last_ns)
                     backend = backend_for([p for _, p in items])
                     names = []
                     for i, (name, piece) in enumerate(items):
@@ -609,23 +650,27 @@ def export_drawing(srv):
         return {"ok": True, "key": entry["key"], "bbox": entry["info"]["bbox"], "views": entry["drawing"]}, None
 
 
-def export_parts(srv):
-    """The part meshes of the current build for the section view, made on demand and kept with the entry."""
+def export_parts(srv, kind="section"):
+    """The part meshes of the current build, made on demand and kept with the entry.
+
+    kind "section" gives the parts for the section view, "print" the printed parts for the Parts tab.
+    """
+    slot = "parts" if kind == "section" else "print_parts"
     with srv.lock:
         entry = srv.last
         if not entry:
             return None, "no build yet"
-        if entry.get("parts") is None:
+        if entry.get(slot) is None:
             if srv.worker_key != entry["key"]:
                 fresh = build_entry(srv, entry["key"], entry["values"])
                 if not fresh["ok"]:
                     return None, fresh["log"]
             root = Path(tempfile.mkdtemp(prefix="cad-configurator-"))
             try:
-                reply = srv.worker.request({"cmd": "parts", "out": str(root)})
+                reply = srv.worker.request({"cmd": "parts", "kind": kind, "out": str(root)})
                 if not reply.get("ok"):
                     return None, reply.get("log", "part export failed")
-                entry["parts"] = [(name, (root / f"part_{i}.stl").read_bytes()) for i, name in enumerate(reply["names"])]
+                entry[slot] = [(name, (root / f"part_{i}.stl").read_bytes()) for i, name in enumerate(reply["names"])]
             finally:
                 shutil.rmtree(root, ignore_errors=True)
         return entry, None
@@ -667,8 +712,7 @@ def save_values(srv, values):
                 table[node.targets[0].id] = node
                 if node.targets[0].id in values:
                     targets.append(node)
-        check_values(values, {k: {"type": "bool" if type(literal(n)) is bool else "number"}
-                              for k, n in table.items()})
+        check_values(values, {k: {"type": kind(literal(n))} for k, n in table.items()})
         changed = []
         # Edit later columns first so earlier offsets on the same line stay valid.
         for node in sorted(targets, key=lambda n: (n.lineno, n.value.col_offset), reverse=True):
@@ -751,17 +795,21 @@ class Handler(BaseHTTPRequestHandler):
                 if err:
                     return self._json(200, {"ok": False, "log": err})
                 return self._json(200, data)
-            if path == "/api/parts":
-                entry, err = export_parts(srv)
+            if path in ("/api/parts", "/api/printparts"):
+                kind = "section" if path == "/api/parts" else "print"
+                entry, err = export_parts(srv, kind)
                 if err:
                     return self._json(200, {"ok": False, "log": err})
                 k = entry["key"]
+                slot = "parts" if kind == "section" else "print_parts"
                 return self._json(200, {"ok": True, "key": k, "parts": [
-                    {"name": name, "url": f"/api/parts/{i}.stl?key={k[:12]}"} for i, (name, _) in enumerate(entry["parts"])]})
-            m = re.fullmatch(r"/api/parts/(\d+)\.stl", path)
+                    {"name": name, "url": f"{path}/{i}.stl?key={k[:12]}",
+                     "file": f"{srv.model.stem}_{re.sub(r'[^A-Za-z0-9]+', '_', name).strip('_').lower()}.stl"}
+                    for i, (name, _) in enumerate(entry[slot])]})
+            m = re.fullmatch(r"/api/(parts|printparts)/(\d+)\.stl", path)
             if m:
-                parts = (srv.last or {}).get("parts") or []
-                i = int(m.group(1))
+                parts = (srv.last or {}).get("parts" if m.group(1) == "parts" else "print_parts") or []
+                i = int(m.group(2))
                 if i >= len(parts):
                     return self._json(404, {"ok": False, "error": "no such part mesh"})
                 return self._send(200, parts[i][1], "model/stl", {"Cache-Control": "no-store"})

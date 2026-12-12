@@ -97,6 +97,8 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 #viewer.drawing #ftip, #viewer.drawing .dimlabel,
 #viewer.section #readout, #viewer.section #flabel, #viewer.section #ftip, #viewer.section .dimlabel { display: none !important; }
 #viewer.section #tools { top: auto; bottom: 12px; }
+#viewer.parts #readout, #viewer.parts #flabel, #viewer.parts #ftip, #viewer.parts .dimlabel { display: none !important; }
+#partsList .prow[aria-pressed="true"] { background: var(--color-panel2, rgba(127,127,127,.15)); }
 #sheetVp.panning { cursor: grabbing; }
 #sheetPaper svg { display: block; width: 960px; height: 680px; box-shadow: 0 1px 3px rgba(16, 24, 40, .1); }
 </style>
@@ -108,6 +110,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
     <button type="button" data-mode="3d" aria-pressed="true">3D</button>
     <button type="button" data-mode="drawing" aria-pressed="false">Drawing</button>
     <button type="button" data-mode="section" aria-pressed="false">Section</button>
+    <button type="button" data-mode="parts" aria-pressed="false">Parts</button>
   </div>
   <button id="rebuild" class="btn btn-primary" disabled><span class="spin"></span>Rebuild</button>
   <div class="relative" id="viewWrap">
@@ -166,6 +169,10 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
         <button type="button" id="z1">1:1</button>
         <label class="flex h-[30px] cursor-pointer items-center gap-2 whitespace-nowrap px-2 text-[13px]" id="allWrap"><input type="checkbox" id="showAll"> Show all</label>
       </div>
+    </section>
+    <section id="partsView" class="pointer-events-none absolute inset-0 [&>*]:pointer-events-auto" hidden>
+      <div id="partsList" class="card absolute left-3 top-3 z-10 flex max-h-[calc(100%-24px)] w-[260px] flex-col gap-1 overflow-y-auto"></div>
+      <div id="partsMsg" class="card absolute left-1/2 top-[60px] flex -translate-x-1/2 items-center gap-2" hidden></div>
     </section>
     <section id="secView" class="pointer-events-none absolute inset-0 [&>*]:pointer-events-auto" hidden>
       <div id="secBar" class="absolute left-3 right-3 top-2 z-10 flex flex-wrap items-center gap-2.5">
@@ -254,6 +261,7 @@ async function build() {
       select(state.selected); // re-anchor the same feature, or clear if it is gone
       if (drawingMode) ensureDrawing();
       if (sectionMode) ensureSection();
+      if (partsMode) ensureParts();
     }
   } catch (e) {
     showLog(String(e), true);
@@ -287,6 +295,24 @@ function makeRow(p, group) {
     cb.addEventListener('change', () => setValue(p.name, cb.checked));
     ctl.append(cb);
     sync = (v) => { cb.checked = !!v; };
+  } else if (p.type === 'choice') {
+    // A dropdown over named options; the value is the option's index.
+    const sel = el('select', 'h-9 w-full cursor-pointer rounded-lg border border-line bg-input px-2 text-[13px] text-fg outline-none focus:outline focus:outline-2 focus:outline-accent');
+    p.options.forEach((o, i) => { const opt = el('option'); opt.value = String(i); opt.textContent = o; sel.append(opt); });
+    sel.addEventListener('change', () => setValue(p.name, Number(sel.value)));
+    const bottom = el('div', 'mt-2');
+    bottom.append(sel);
+    row.append(bottom);
+    sync = (v) => { sel.value = String(v); };
+  } else if (p.type === 'text') {
+    // A text setting: lettering and the like, one line, up to maxlen characters.
+    const tx = el('input', 'h-9 w-full rounded-lg border border-line bg-input px-2.5 text-[13px] text-fg outline-none focus:outline focus:outline-2 focus:outline-accent');
+    tx.type = 'text'; tx.maxLength = p.maxlen || 40; tx.spellcheck = false; tx.placeholder = 'empty for none';
+    tx.addEventListener('input', () => setValue(p.name, tx.value));
+    const bottom = el('div', 'mt-2');
+    bottom.append(tx);
+    row.append(bottom);
+    sync = (v) => { tx.value = v ?? ''; };
   } else {
     const step = Number.isInteger(p.value) ? 1 : 0.1;
     const clamp = (v) => Math.min(p.max ?? Infinity, Math.max(p.min ?? -Infinity, v));
@@ -756,12 +782,27 @@ function makeViewer(T, STLLoader, OrbitControls) {
     secGroup.add(back, front, cap, body, edges);
     caps.push(cap);
   };
+  // Parts: each printed part on its own, in a row on the bed as it prints.
+  const printGroup = new T.Group();
+  printGroup.visible = false;
+  scene.add(printGroup);
+  let printKey = null, printBox = null, printOn = false, printList = [];
   const showSection = () => {
+    const other = sectionOn || printOn;
     secGroup.visible = sectionOn && !!secKey;
-    if (shell) shell.visible = !sectionOn;
-    if (device) device.visible = devOn && !sectionOn;
-    dimGroup.visible = !sectionOn;
-    marker.visible = !sectionOn && !!anchored;
+    printGroup.visible = printOn && !!printKey;
+    if (shell) shell.visible = !other;
+    if (device) device.visible = devOn && !other;
+    if (grid) grid.visible = !printOn;
+    dimGroup.visible = !other;
+    marker.visible = !other && !!anchored;
+  };
+  const framePrint = (only) => {
+    const bb = new T.Box3();
+    for (const p of printList) if (only == null || p.i === only) bb.union(p.box);
+    center = bb.getCenter(new T.Vector3());
+    radius = bb.getSize(new T.Vector3()).length() / 2;
+    frame(new T.Vector3(1, -1.4, 0.9));
   };
 
   return {
@@ -785,6 +826,39 @@ function makeViewer(T, STLLoader, OrbitControls) {
       showSection();
     },
     setSection(on) { sectionOn = on; showSection(); },
+    hasPrint: (key) => !!key && key === printKey,
+    async loadPrint(list, key) {
+      const geos = await Promise.all(list.map((p) => load(p.url)));
+      for (const o of printGroup.children) { o.geometry.dispose(); o.material.dispose(); }
+      printGroup.clear();
+      printList = [];
+      let x = 0;
+      geos.forEach((geo, i) => {
+        geo.computeVertexNormals();
+        geo.computeBoundingBox();
+        const b = geo.boundingBox;
+        // Each part stands on z = 0, left to right with 12 mm between, centred on y = 0.
+        const dx = x - b.min.x, dy = -(b.min.y + b.max.y) / 2, dz = -b.min.z;
+        geo.translate(dx, dy, dz);
+        geo.computeBoundingBox();
+        const color = PALETTE[i % PALETTE.length];
+        const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, side: T.DoubleSide }));
+        const e = new T.LineSegments(new T.EdgesGeometry(geo, 30), new T.LineBasicMaterial({ color: EDGE }));
+        printGroup.add(m, e);
+        const size = geo.boundingBox.getSize(new T.Vector3());
+        printList.push({ i, box: geo.boundingBox.clone(), size, color: `#${color.toString(16).padStart(6, '0')}`, mesh: m, edges: e });
+        x += size.x + 12;
+      });
+      printKey = key;
+      showSection();
+      return printList.map((p) => ({ size: [p.size.x, p.size.y, p.size.z], color: p.color }));
+    },
+    // Show every part, or only part i, and frame it.
+    focusPrint(only) {
+      for (const p of printList) { p.mesh.visible = p.edges.visible = only == null || p.i === only; }
+      framePrint(only);
+    },
+    setPrint(on) { printOn = on; showSection(); if (on && printKey) framePrint(null); },
     // Put the plane at pct percent across the parts along the cut axis; return its place in mm.
     setCut(cut, pct, look) {
       const c = CUTS[cut];
@@ -1538,15 +1612,78 @@ document.querySelectorAll('#secCut button').forEach((b) => b.addEventListener('c
 // The plane follows the slider live: the page cuts the meshes itself.
 $('secSlider').addEventListener('input', (e) => { secPct[secCut] = Number(e.target.value); applyCut(false); });
 
+// ---- Parts tab: each printed part, in its print orientation, with its own STL download.
+let partsMode = false, partsSeq = 0, partFocus = null;
+function showPartsMsg(text, bad) {
+  const m = $('partsMsg');
+  m.hidden = !text;
+  m.classList.toggle('err', !!bad);
+  m.textContent = text || '';
+}
+async function ensureParts() {
+  const v = await viewerReady;
+  if (!v || !partsMode) return;
+  const seq = ++partsSeq;
+  if (!v.hasPrint(state.buildKey)) {
+    showPartsMsg('Loading the parts…', false);
+    try {
+      const r = await fetch('/api/printparts');
+      const data = await r.json().catch(() => ({ ok: false, log: `HTTP ${r.status}` }));
+      if (seq !== partsSeq) return;
+      if (!data.ok) { showPartsMsg(data.log || data.error || 'Part export failed', true); return; }
+      const info = await v.loadPrint(data.parts, data.key);
+      if (seq !== partsSeq) return;
+      partFocus = null;
+      const list = $('partsList');
+      const head = el('div', 'mb-1 flex items-center justify-between gap-2');
+      const t = el('b', 'text-[13px]'); t.textContent = `${data.parts.length} parts to print`;
+      const all = el('button', 'prow rounded-md px-2 py-0.5 text-xs text-muted hover:text-fg'); all.type = 'button'; all.textContent = 'Show all';
+      head.append(t, all);
+      const rows = data.parts.map((p, i) => {
+        const row = el('div', 'prow flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-panel2');
+        row.setAttribute('aria-pressed', 'false');
+        const sw = el('i', 'inline-block h-3 w-3 flex-none rounded-[3px]'); sw.style.background = info[i].color;
+        const txt = el('div', 'min-w-0 flex-1');
+        const n = el('div', 'truncate text-[13px] font-semibold'); n.textContent = p.name;
+        const sz = el('div', 'font-mono text-[11px] text-muted'); sz.textContent = info[i].size.map((x) => x.toFixed(1)).join(' × ') + ' mm';
+        txt.append(n, sz);
+        const dl = el('a', 'btn h-7 flex-none px-2 text-xs'); dl.href = p.url; dl.download = p.file; dl.textContent = 'STL'; dl.title = `Download ${p.file}`;
+        dl.addEventListener('click', (e) => e.stopPropagation());
+        row.append(sw, txt, dl);
+        row.addEventListener('click', () => focusPart(i === partFocus ? null : i));
+        return row;
+      });
+      all.addEventListener('click', () => focusPart(null));
+      list.replaceChildren(head, ...rows);
+    } catch (e) {
+      if (seq === partsSeq) showPartsMsg(String(e), true);
+      return;
+    }
+  }
+  showPartsMsg('');
+  v.setPrint(true);
+  focusPart(partFocus);
+}
+function focusPart(i) {
+  partFocus = i;
+  document.querySelectorAll('#partsList .prow[aria-pressed]').forEach((r, k) => r.setAttribute('aria-pressed', String(k === i)));
+  viewer?.focusPrint(i);
+}
+
 function setMode(mode) {
   drawingMode = mode === 'drawing';
   sectionMode = mode === 'section';
+  partsMode = mode === 'parts';
   $('viewer').classList.toggle('drawing', drawingMode);
   $('viewer').classList.toggle('section', sectionMode);
+  $('viewer').classList.toggle('parts', partsMode);
   $('sheet').hidden = !drawingMode;
   $('secView').hidden = !sectionMode;
+  $('partsView').hidden = !partsMode;
   if (sectionMode) ensureSection();
   else if (viewer) viewer.setSection(false);
+  if (partsMode) ensureParts();
+  else if (viewer) viewer.setPrint(false);
   for (const b of document.querySelectorAll('#modeSeg button')) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
   if (drawingMode) {
     if (!zoom.fitted) fitSheet();

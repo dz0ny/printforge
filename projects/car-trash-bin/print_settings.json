@@ -1,0 +1,13 @@
+{
+  "_why": "PETG for the body, base and ring: it takes a hot parked car better than PLA. 0.2 mm layers to match the layer counts in the script (floors and ring lip 10 layers). 2 wall loops so the 1.8 mm tube is 4 lines of pure perimeters. Every part stands on a flat face with 45 degree undersides, so no supports; the 1.4 mm ledge over the base rim bridges by itself.",
+  "layer_height": "0.2",
+  "initial_layer_print_height": "0.2",
+  "wall_loops": "2",
+  "top_shell_layers": "5",
+  "bottom_shell_layers": "5",
+  "sparse_infill_density": "15%",
+  "sparse_infill_pattern": "grid",
+  "enable_support": "0",
+  "brim_type": "no_brim",
+  "seam_position": "aligned"
+}

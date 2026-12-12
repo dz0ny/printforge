@@ -1,0 +1,13 @@
+{
+  "_why": "TPU 95A for the flap disc: 5 layers at 0.2 mm, all solid, so the flaps bend and spring back. 2 wall loops keep the slit edges clean.",
+  "layer_height": "0.2",
+  "initial_layer_print_height": "0.2",
+  "wall_loops": "2",
+  "top_shell_layers": "3",
+  "bottom_shell_layers": "3",
+  "sparse_infill_density": "100%",
+  "sparse_infill_pattern": "zig-zag",
+  "enable_support": "0",
+  "brim_type": "no_brim",
+  "seam_position": "aligned"
+}

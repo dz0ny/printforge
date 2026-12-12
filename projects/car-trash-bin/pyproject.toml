@@ -1,0 +1,14 @@
+[project]
+name = "car-trash-bin"
+description = "Cup-holder car trash bin with a TPU swirl lid and a coin pocket, made with smlibpy"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "smlibpy==0.6.2",
+    "printforge-configurator",
+]
+
+# The configurator lives in this repo. Other projects take it from git:
+# uv add "printforge-configurator @ git+https://github.com/dz0ny/printforge#subdirectory=skills/cad-print-design/configurator"
+[tool.uv.sources]
+printforge-configurator = { path = "../../skills/cad-print-design/configurator", editable = true }
