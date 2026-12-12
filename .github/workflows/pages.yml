@@ -25,7 +25,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      PF_WEB_DIR: ${{ runner.temp }}/pfweb
+      PF_WEB_DIR: /tmp/pfweb
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
