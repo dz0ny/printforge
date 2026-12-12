@@ -195,6 +195,40 @@ The Drawing view is a technical drawing of the part, made from the model, not dr
 
 When a part's projections have arcs, the chains measure the straight edges only; diameters are read from the settings on the left.
 
+## 6c. Browser export: the configurator without Python
+
+When the user wants the configurator to run in a browser with nothing installed (to share it, use it on a phone, or host it), export the model to one HTML page that builds it with [manifold-3d](https://github.com/elalish/manifold) (WebAssembly, Apache-2.0). The smlibpy script stays the source of truth: the STEP, `check_part.py`, the 3MFs and the views still come from it. The page is a second, mesh-only copy of the geometry for customizing and STL download. The car trash bin (`projects/car-trash-bin`) is the worked example.
+
+What is translated and what is ported:
+
+- **Translated by `web/export_web.py`.** The settings with their groups, ranges, dropdowns and text boxes come from the configurator's own parser. Every UPPER_CASE value above the first `def` becomes `pfParams(overrides)` in JS, the fixed values and the derived ones alike: arithmetic, `min`/`max`/`abs`/`round`/`int`, `math.*`, tuples, indexing and `a if c else b`. Anything else stops the export with its line. So a new fit or derived size in the .py reaches the page on the next export with no JS change.
+- **Ported by hand to `<stem>.web.js`.** The geometry is a function `pfModel(P, pf)` returning `{parts: {name: Manifold}, device, printFlip: {name: true}}`. Keep one JS function per Python function, with the same names and order, so a diff of the two files reads line by line. `check_design()` becomes `pf.check(cond, msg)`; a failed check shows in the page's status bar.
+
+The `pf` helpers in `web/pf_kit.js` mirror smlibpy:
+
+| smlibpy | pf_kit / manifold | Note |
+|---|---|---|
+| `Polygon(*pts).on(Plane.front).revolve(Z)` | `pf.revolve([[r, z], ...])` | Either winding |
+| `Cylinder` standing on z, `Cone`, `Sphere` | `pf.cyl(r, h, z)`, `pf.cone(r0, r1, h, z)`, `pf.sphere(r)` | |
+| `sweep(tooth, Helix(...))` | `pf.thread({rRoot, P, x0, x1, hw, zc0, zc1})` | The tooth region sliced across Z, extruded with a twist: exact, and every thread shares the phase `360 * z / P` |
+| `a + b`, `a - b`, `a & b`, `fuse(*list)` | `a.add(b)`, `a.subtract(b)`, `a.intersect(b)`, `pf.union(list)` | |
+| `rotate(Z, a)`, `rotate(X, 90)`, `translate` | `rotate(0, 0, a)`, `rotate(90, 0, 0)`, `translate` | Degrees, same sense |
+| `Polygon(...).extrude(h, taper=t)` | `pf.taper(pts, h, scale)` | Convex outline; manifold's own `extrude` with `scaleTop` lost a third of the volume in 3.5.5 |
+| `Text(s, size)` | `pf.text(s, size)` | Same font (Lato) and capital height; returns `{cs, min, max}` |
+| `Text(...).extrude(h).bend(...)` round a tube | `pf.wrap(cs.extrude(h), r, xMid, yMid, zMid)` | Refines, then bends onto radius r on the -Y side |
+| `Stroke(ThreePointArc(a, b, c), w)` | `pf.stroke(pf.arc3(a, b, c), w)` | Square ends |
+| `Circle(r)` sketch minus cuts, `extrude` | `pf.CrossSection.circle(r, 144).subtract(...)`, `.extrude(h)` | |
+
+Steps:
+
+1. Install the tools once: `npm install --prefix ~/.cache/printforge/web manifold-3d@3.5.5 opentype.js@1.3.4` (or set `PF_WEB_DIR`).
+2. Write `<stem>.web.js` next to the model.
+3. Export: `python3 <skill>/web/export_web.py <model>.py`. It writes `web/index.html` and `web/<stem>.bundle.mjs`. The page carries the manifold WASM and the font inside it, about 850 KB, and loads three.js, manifold.js and opentype.js from jsdelivr, pinned.
+4. Compare with smlibpy before trusting the page: `node <skill>/web/test_web.mjs web/<stem>.bundle.mjs '{"TEXTURE": 3, "TEXT": "BIN"}'` prints each part's size, volume and genus. Run it for each choice of every dropdown and compare with `check_part.py` or `part.volume`. Sizes should match exactly and volumes to about 1 %. The car bin's threads differ most, because the twisted extrusion ends in a flat cut where the sweep ends on the tooth profile. Also check that mating parts do not overlap in the assembly, and that they collide when one is lifted half a pitch. `test_web.mjs --stl dir` writes the print STLs for `check_part`-style checks or a slicer.
+5. Open it over http, not `file://`: `python3 -m http.server --directory web`, or the model's `-web` entry in `.claude/launch.json`. Change every setting once, look at the cut view, and download a part.
+
+The page has the settings panel, a 3D view with the device ghost and a cut-in-half view, a Parts tab with each part in its print orientation and an STL download, and a status bar with build time or the failed rule. It remembers the last values in the browser. Each build runs in a fresh manifold instance, so rebuilds do not grow memory. Downloads work from a file or any web host; the claude.ai artifact viewer blocks them, so share the HTML file or host it (for example GitHub Pages) when the user needs STLs.
+
 ## 7. Each iteration
 
 - Change the fewest parameters that do what was asked, rebuild, re-render and look.

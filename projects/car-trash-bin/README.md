@@ -101,6 +101,27 @@ it is also the `car-trash-bin` server in `.claude/launch.json`, port 8769):
 uv run car_trash_bin.py --serve --open
 ```
 
+## In the browser, no Python
+
+`web/index.html` is the same configurator running in the browser on
+manifold-3d. It has the 7 settings, a 3D view with a cut-in-half mode, and a
+Parts tab with an STL per part. It builds in under a second. Open it over http
+with `python3 -m http.server --directory web` or the `car-trash-bin-web` server
+in `.claude/launch.json`, or put the folder on any web host.
+
+The geometry is ported by hand in `car_trash_bin.web.js`, while the settings and
+every size come from `car_trash_bin.py`. Rebuild the page after changing
+either:
+
+```bash
+python3 ../../skills/cad-print-design/web/export_web.py car_trash_bin.py
+node ../../skills/cad-print-design/web/test_web.mjs web/car_trash_bin.bundle.mjs '{"TEXTURE": 3}'
+```
+
+Against smlibpy the bodies match to 0.2 % for every texture, the base and ring
+to 1.1 % (the thread ends differ), and the threads mate. The page exports mesh
+STLs only; the STEP and 3MFs still come from the Python model.
+
 ## Checks
 
 ```bash

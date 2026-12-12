@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/*PF_TITLE*/</title>
+<meta name="claude:search" content="A parametric 3D-print configurator that rebuilds a printable part in the browser as you change its settings. Sliders, dropdowns and a text box on the left, an orbitable 3D model on a dark ground on the right, a cut-in-half view and a parts list with STL downloads. Like an online customizer or OpenSCAD customizer.">
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--panel:#161b22;--line:#2a313c;--ink:#e6edf3;--dim:#8b949e;--acc:#5b8def;--bad:#f0716a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;height:100dvh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:16px;margin:0 auto 0 0;font-weight:600}
+button,select,input{font:inherit;color:var(--ink)}
+button{background:#21262d;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:36px}
+button:hover{border-color:#3d4551}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+main{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:0}
+aside{overflow-y:auto;border-right:1px solid var(--line);background:var(--panel);padding:10px}
+details.g{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#0f141a}
+details.g summary{cursor:pointer;padding:10px 12px;font-weight:600;list-style:none;display:flex;gap:8px}
+details.g summary::after{content:"▾";margin-left:auto;color:var(--dim)}details.g:not([open]) summary::after{content:"▸"}
+.p{padding:10px 12px;border-top:1px solid var(--line)}
+.p label{display:block;font-size:13px;margin-bottom:6px}.p label code{color:var(--dim);font-size:11px;margin-left:4px}
+.row{display:flex;gap:8px;align-items:center}
+.row input[type=number]{width:78px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:16px}
+input[type=range]{flex:1;accent-color:var(--acc)}
+.p select,.p input[type=text]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:16px}
+#view{position:relative;min-height:0}#view canvas{display:block;width:100%;height:100%}
+#status{position:absolute;left:12px;bottom:12px;background:#000a;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--dim);max-width:calc(100% - 24px)}
+#status.bad{color:var(--bad);border-color:var(--bad)}
+#tools{position:absolute;right:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap}
+#parts{position:absolute;left:12px;top:12px;background:#0d1117ee;border:1px solid var(--line);border-radius:10px;padding:8px;width:280px;display:none}
+#parts.show{display:block}#parts .it{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;cursor:pointer}
+#parts .it:hover,#parts .it.sel{background:#21262d}#parts .sw{width:12px;height:12px;border-radius:3px;flex:none}
+#parts .nm{flex:1}#parts small{display:block;color:var(--dim);font:11px ui-monospace,monospace}
+#parts .hint{color:var(--dim);font-size:11px;padding:6px}
+@media(max-width:760px){body{overflow:auto;height:auto}main{grid-template-columns:1fr}aside{border-right:0;max-height:none}#view{height:70vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>/*PF_TITLE*/</h1>
+  <button id="mModel" class="on">3D</button><button id="mParts">Parts</button>
+  <button id="reset">Reset</button><button id="all">Download all STL</button>
+</header>
+<main>
+  <aside id="side"><p style="color:var(--dim);padding:8px">Loading the CAD engine…</p></aside>
+  <section id="view">
+    <div id="tools"><button id="cut">Cut in half</button><button id="fit">Fit</button></div>
+    <div id="parts"></div>
+    <div id="status">Loading…</div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import Module from "https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js";
+/*PF_BUNDLE*/
+{
+const $ = (id) => document.getElementById(id);
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const FONT = opentype.parse(b64("/*PF_FONT*/").buffer);
+const WASM = await WebAssembly.compile(b64("/*PF_WASM*/"));
+// A fresh manifold instance per build: manifold objects live in WASM memory and are never freed
+// one by one, so each build gets its own instance and the old one is dropped whole.
+const engine = async () => {
+  const M = await Module({ instantiateWasm: (imports, ok) => { WebAssembly.instantiate(WASM, imports).then((i) => ok(i)); return {}; } });
+  M.setup();
+  return M;
+};
+
+const COLORS = [0x7d93b8, 0xd08f55, 0x6fa36a, 0xc0706f, 0xb59bd6, 0x5fb3b3];
+const KEY = "pf:" + PF_TITLE;
+const defaults = Object.fromEntries(PF_SETTINGS.flatMap((g) => g.params.map((p) => [p.name, p.value])));
+let values = { ...defaults };
+try { Object.assign(values, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch {}
+for (const k of Object.keys(values)) if (!(k in defaults)) delete values[k];
+
+// ---- Settings panel, built from the .py's settings ----
+const ctl = {};
+function panel() {
+  const side = $("side"); side.textContent = "";
+  PF_SETTINGS.forEach((g, gi) => {
+    const d = document.createElement("details"); d.className = "g"; d.open = gi === 0;
+    const s = document.createElement("summary"); s.textContent = (g.icon ? g.icon + " " : "") + g.title; d.append(s);
+    for (const p of g.params) {
+      const box = document.createElement("div"); box.className = "p";
+      const lab = document.createElement("label"); lab.textContent = p.description;
+      const code = document.createElement("code"); code.textContent = p.name; lab.append(code); box.append(lab);
+      let set;
+      if (p.type === "choice") {
+        const sel = document.createElement("select");
+        p.options.forEach((o, i) => sel.add(new Option(o, String(i))));
+        sel.onchange = () => change(p.name, Number(sel.value)); box.append(sel); set = (v) => (sel.value = String(v));
+      } else if (p.type === "text") {
+        const t = document.createElement("input"); t.type = "text"; t.maxLength = p.maxlen || 40; t.placeholder = "empty for none";
+        t.oninput = () => change(p.name, t.value); box.append(t); set = (v) => (t.value = v);
+      } else if (p.type === "bool") {
+        const c = document.createElement("input"); c.type = "checkbox"; c.onchange = () => change(p.name, c.checked);
+        box.append(c); set = (v) => (c.checked = !!v);
+      } else {
+        const row = document.createElement("div"); row.className = "row";
+        const n = document.createElement("input"); n.type = "number";
+        const r = document.createElement("input"); r.type = "range";
+        const step = Number.isInteger(p.value) ? 1 : (p.max - p.min) <= 5 ? 0.05 : 0.5;
+        for (const e of [n, r]) { e.min = p.min; e.max = p.max; e.step = step; }
+        const put = (v) => { v = Math.min(p.max, Math.max(p.min, Number(v))); if (Number.isInteger(p.value)) v = Math.round(v); change(p.name, v); n.value = r.value = v; };
+        r.oninput = () => put(r.value); n.onchange = () => put(n.value);
+        row.append(n, r); box.append(row); set = (v) => (n.value = r.value = v);
+      }
+      ctl[p.name] = set; set(values[p.name]); d.append(box);
+    }
+    side.append(d);
+  });
+}
+let timer;
+function change(name, v) {
+  values[name] = v;
+  try { localStorage.setItem(KEY, JSON.stringify(values)); } catch {}
+  clearTimeout(timer); timer = setTimeout(build, 180);
+}
+
+// ---- Viewer ----
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.localClippingEnabled = true;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d1117);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000); camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-1, -2, 3); camera.add(sun); scene.add(camera);
+const grid = new THREE.GridHelper(400, 40, 0x30363d, 0x1c2128); grid.rotation.x = Math.PI / 2; scene.add(grid);
+const cut = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+let cutOn = false, group = new THREE.Group(); scene.add(group);
+function size() {
+  const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+}
+new ResizeObserver(size).observe(view);
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+function geom(mesh) {  // A manifold mesh as flat-shaded three.js geometry, copied out of WASM memory.
+  const g = new THREE.BufferGeometry(), n = mesh.numProp, tv = mesh.triVerts, vp = mesh.vertProperties;
+  const pos = new Float32Array(tv.length * 3);
+  for (let i = 0; i < tv.length; i++) { const v = tv[i] * n; pos[3 * i] = vp[v]; pos[3 * i + 1] = vp[v + 1]; pos[3 * i + 2] = vp[v + 2]; }
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+function fit(obj = group) {
+  const box = new THREE.Box3().setFromObject(obj); if (box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
+  const d = r / Math.sin((camera.fov * Math.PI) / 360) * 1.05;
+  controls.target.copy(c); camera.position.copy(c).add(new THREE.Vector3(0.9, -1.6, 1.0).normalize().multiplyScalar(d));
+  camera.near = d / 100; camera.far = d * 10; camera.updateProjectionMatrix();
+}
+
+// ---- Build ----
+let last = null, mode = "model", first = true, sel = -1;
+async function build() {
+  const st = $("status"); st.className = ""; st.textContent = "Building…";
+  const t0 = performance.now();
+  try {
+    const M = await engine(), pf = pfKit(M); pf.font = FONT;
+    const model = pfModel(pfParams(values), pf), parts = [];
+    for (const [name, m] of Object.entries(model.parts)) {
+      const pr = pf.forPrint(m, model.printFlip && model.printFlip[name]);
+      const bb = pr.boundingBox();
+      parts.push({ name, use: geom(m.getMesh()), print: geom(pr.getMesh()), stl: stl(pr.getMesh()),
+                   size: bb.max.map((v, i) => v - bb.min[i]), vol: m.volume() });
+    }
+    last = { parts, device: model.device ? geom(model.device.getMesh()) : null };
+    const ms = performance.now() - t0, b = parts.map((p) => p.size);
+    st.textContent = `${parts.length} parts · ${(parts.reduce((a, p) => a + p.vol, 0) / 1000).toFixed(0)} cm³ · built in ${ms.toFixed(0)} ms`;
+    show(); if (first) { fit(); first = false; }
+  } catch (e) {
+    st.className = "bad"; st.textContent = String(e.message || e);
+  }
+}
+function mat(color, ghost) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.05, side: THREE.DoubleSide,
+    transparent: !!ghost, opacity: ghost ? 0.18 : 1, depthWrite: !ghost, clippingPlanes: cutOn ? [cut] : [] });
+}
+function show() {
+  if (!last) return;
+  scene.remove(group); group = new THREE.Group(); scene.add(group);
+  if (mode === "model") {
+    last.parts.forEach((p, i) => group.add(new THREE.Mesh(p.use, mat(COLORS[i % COLORS.length]))));
+    if (last.device) group.add(new THREE.Mesh(last.device, mat(0x5b8def, true)));
+  } else {
+    let x = 0;
+    last.parts.forEach((p, i) => {
+      const m = new THREE.Mesh(p.print, mat(COLORS[i % COLORS.length])); m.position.x = x; m.userData.i = i;
+      x += p.size[0] + 12; group.add(m);
+    });
+  }
+  grid.visible = !cutOn; partsList();
+}
+function partsList() {
+  const box = $("parts"); box.className = mode === "parts" ? "show" : ""; if (mode !== "parts") return;
+  box.textContent = "";
+  last.parts.forEach((p, i) => {
+    const it = document.createElement("div"); it.className = "it" + (i === sel ? " sel" : "");
+    const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = "#" + COLORS[i % COLORS.length].toString(16).padStart(6, "0");
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = p.name;
+    const sm = document.createElement("small"); sm.textContent = p.size.map((v) => v.toFixed(1)).join(" × ") + " mm"; nm.append(sm);
+    const bt = document.createElement("button"); bt.textContent = "STL";
+    bt.onclick = (e) => { e.stopPropagation(); save(p.stl, `${PF_FILE}_${p.name}.stl`); };
+    it.onclick = () => { sel = sel === i ? -1 : i; partsList(); fit(sel < 0 ? group : group.children[sel]); };
+    it.append(sw, nm, bt); box.append(it);
+  });
+  const h = document.createElement("div"); h.className = "hint";
+  h.textContent = "Each part is in its print orientation. Click one to frame it.";
+  box.append(h);
+}
+function stl(m) {  // Binary STL of a manifold mesh.
+  const n = m.triVerts.length / 3, buf = new ArrayBuffer(84 + 50 * n), dv = new DataView(buf);
+  dv.setUint32(80, n, true);
+  for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) {
+    const v = m.triVerts[3 * t + k] * m.numProp;
+    for (let j = 0; j < 3; j++) dv.setFloat32(84 + 50 * t + 12 + 12 * k + 4 * j, m.vertProperties[v + j], true);
+  }
+  return buf;
+}
+function save(buf, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "model/stl" }));
+  a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const PF_FILE = PF_TITLE.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+
+$("mModel").onclick = () => { mode = "model"; $("mModel").className = "on"; $("mParts").className = ""; sel = -1; show(); fit(); };
+$("mParts").onclick = () => { mode = "parts"; $("mParts").className = "on"; $("mModel").className = ""; sel = -1; show(); fit(); };
+$("cut").onclick = () => { cutOn = !cutOn; $("cut").className = cutOn ? "on" : ""; show(); };
+$("fit").onclick = () => fit(sel >= 0 ? group.children[sel] : group);
+$("reset").onclick = () => { values = { ...defaults }; try { localStorage.removeItem(KEY); } catch {} for (const k in ctl) ctl[k](values[k]); build(); };
+$("all").onclick = () => last && last.parts.forEach((p, i) => setTimeout(() => save(p.stl, `${PF_FILE}_${p.name}.stl`), i * 300));
+
+panel(); size(); build();
+}
+</script>
+</body>
+</html>

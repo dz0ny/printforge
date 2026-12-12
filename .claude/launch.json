@@ -68,6 +68,18 @@
         "8769"
       ],
       "port": 8769
+    },
+    {
+      "name": "car-trash-bin-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8770",
+        "--directory",
+        "projects/car-trash-bin/web"
+      ],
+      "port": 8770
     }
   ]
 }
