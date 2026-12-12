@@ -5,6 +5,8 @@ into a round downpipe. No joint has an inner lip: the gutter goes into the
 skirt, the funnel floor only ever goes down, and the pipe goes over the
 spigot, so water never has a step to climb.
 
+**[Try it in your browser](https://dz0ny.github.io/printforge/gutter-outlet/)**: change the gutter and pipe sizes, the funnel and the fits, cut it in half, and download the STL from the Parts tab. Nothing to install.
+
 <p align="center">
   <img src="./views/sheet.png" alt="Labeled views of the gutter outlet" width="900" />
 </p>
@@ -87,3 +89,11 @@ uv run check_part.py gutter_outlet.py --overhang 55 --max-thin-area 10
 - Sliced headless in Bambu Studio for a P1S: 575 layers, about 1 h 56 min and 99 g of PLA
 - Bambu PLA Basic is fine indoors; outside in the sun and rain, print it in
   PETG or ASA
+
+## In the browser
+
+`web/index.html` is the configurator running in the browser on manifold-3d, published at
+<https://dz0ny.github.io/printforge/gutter-outlet/> on every push to main. The geometry is ported by hand in `gutter_outlet.web.js`; the
+settings and the derived sizes are translated from `gutter_outlet.py` by the skill's
+`web/export_web.py`. The parts match smlibpy to 0.2 % in volume; the funnel is the same ruled loft from the D of the gutter to the spigot circle. The .py stays the source of the STEP, the views and
+the printed STL.

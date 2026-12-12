@@ -147,21 +147,55 @@ function pfKit(M) {
     ...pts.slice(1).map((q, i) => pf.stroke([pts[i], q], w)),
     ...pts.map(([x, y]) => CrossSection.circle(w / 2, seg).translate([x, y]))]);
 
-  // roundTop: the ring to cut away for a fillet of radius R on the convex top edge of a round
-  // part, a circle of radius rc at height zc, as smlibpy's fillet leaves it.
-  pf.roundTop = (rc, zc, R) => {
-    const pts = [[rc + 0.02, zc + 0.02], [rc + 0.02, zc - R]];
-    for (let i = 0; i <= 16; i++) {
-      const a = (Math.PI / 2) * (i / 16);
-      pts.push([rc - R + R * Math.cos(a), zc - R + R * Math.sin(a)]);
+  // corner: the 2D region to cut away for a round of radius R on a 90 degree convex corner at
+  // (px, py), where the material lies toward -sx in x and toward -sy in y (sx, sy = +1 or -1).
+  pf.corner = (px, py, sx, sy, R, n = 16) => {
+    const e = 0.02, cx = px - sx * R, cy = py - sy * R;
+    const pts = [[px + sx * e, py + sy * e], [px + sx * e, cy]];
+    for (let i = 0; i <= n; i++) {
+      const a = (Math.PI / 2) * (i / n);
+      pts.push([cx + sx * R * Math.cos(a), cy + sy * R * Math.sin(a)]);
     }
-    pts.push([rc - R, zc + 0.02]);
-    return pf.revolve(pts);
+    pts.push([cx, py + sy * e]);
+    return pts;
   };
 
+  // roundTop: the ring to cut away for a fillet of radius R on the convex top edge of a round
+  // part, a circle of radius rc at height zc, as smlibpy's fillet leaves it.
+  pf.roundTop = (rc, zc, R) => pf.revolve(pf.corner(rc, zc, 1, 1, R));
+
+  // loft: a solid from two closed loops of 3D points of the same length, joined point to point
+  // by straight lines, like smlibpy's stitch of ruled faces between paired edges. Sample each
+  // pair of edges with the same count, so the faces do not twist. The end caps must be convex.
+  pf.loft = (a, b) => {
+    const n = a.length, v = new Float32Array(6 * n), t = [];
+    a.concat(b).forEach((p, i) => v.set(p, 3 * i));
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      t.push(i, j, n + j, i, n + j, n + i);
+    }
+    for (let i = 1; i + 1 < n; i++) t.push(0, i + 1, i, n, n + i, n + i + 1);
+    let vol = 0;                                         // Signed volume, to face the triangles out.
+    for (let k = 0; k < t.length; k += 3) {
+      const [p, q, r] = [t[k], t[k + 1], t[k + 2]].map((i) => [v[3 * i], v[3 * i + 1], v[3 * i + 2]]);
+      vol += p[0] * (q[1] * r[2] - q[2] * r[1]) - p[1] * (q[0] * r[2] - q[2] * r[0]) + p[2] * (q[0] * r[1] - q[1] * r[0]);
+    }
+    if (vol < 0) for (let k = 0; k < t.length; k += 3) [t[k + 1], t[k + 2]] = [t[k + 2], t[k + 1]];
+    return new Manifold(new M.Mesh({ numProp: 3, vertProperties: v, triVerts: new Uint32Array(t) }));
+  };
+
+  // xz: an outline drawn in (x, z), as on smlibpy's Plane.XZ, extruded w across Y from y0.
+  // Either takes a point list or a CrossSection.
+  const cs2 = (pts) => (Array.isArray(pts) ? pf.poly(pts) : pts);
+  pf.xz = (pts, w, y0 = -w / 2) => Manifold.extrude(cs2(pts), w).rotate(90, 0, 0).translate(0, y0 + w, 0);
+  // yz: an outline drawn in (y, z), as on Plane.YZ, extruded w along X from x0.
+  pf.yz = (pts, w, x0 = 0) => Manifold.extrude(cs2(pts), w).rotate(90, 0, 0).rotate(0, 0, 90).translate(x0, 0, 0);
+
   // forPrint: turn a part into its print orientation and stand it on the bed at the origin.
+  // flip is true for upside down, or [rx, ry, rz] in degrees, as smlibpy's rotate about X, Y, Z.
   pf.forPrint = (p, flip) => {
-    if (flip) p = p.rotate(180, 0, 0);
+    if (Array.isArray(flip)) p = p.rotate(...flip);
+    else if (flip) p = p.rotate(180, 0, 0);
     const b = p.boundingBox();
     return p.translate(-b.min[0], -b.min[1], -b.min[2]);
   };

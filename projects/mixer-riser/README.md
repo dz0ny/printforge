@@ -12,6 +12,9 @@ that drops together; the sleeve bolted on top with its own four M4 screws then
 holds both halves down. The plate's underside sits a thumb, 20 mm, above the
 rear edge. The span is wider than a 256 mm bed, which is why it is two pieces.
 
+**[Try it in your browser](https://dz0ny.github.io/printforge/mixer-riser/)**: change the hole spacing, the tilt, the plate and the puzzle joint, and download both side pieces from the Parts tab. Nothing to install.
+
+
 <p align="center">
   <img src="../../assets/riser_hero.jpg" alt="Illustration: the two-piece riser on the back of a Tyros 3, holding the mixer sleeve tilted toward the player" width="900" />
 </p>
@@ -99,3 +102,11 @@ infill; no supports. Sliced headless in Bambu Studio for a P1S, each piece is
 945 layers, about 5 h 10 min and 201 g of PLA. It carries a 1.3 kg mixer for years, so print it in PETG
 or ASA. If the dovetail is tight, raise `JOINT_FIT`; if it rattles, lower it.
 Not printed yet.
+
+## In the browser
+
+`web/index.html` is the configurator running in the browser on manifold-3d, published at
+<https://dz0ny.github.io/printforge/mixer-riser/> on every push to main. The geometry is ported by hand in `mixer_riser.web.js`; the
+settings and the derived sizes are translated from `mixer_riser.py` by the skill's
+`web/export_web.py`. The parts match smlibpy to 0.01 % in volume, and the two halves do not overlap. The .py stays the source of the STEP, the views and
+the printed STL.

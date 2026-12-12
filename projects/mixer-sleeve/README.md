@@ -5,6 +5,8 @@ screws to an existing mount on the wall, and the mixer slides in from the open
 top, front edge first, until it rests on the end stop. The knobs stay
 reachable through the open front, and the rear jacks stay free at the top.
 
+**[Try it in your browser](https://dz0ny.github.io/printforge/mixer-sleeve/)**: change the mixer size, the walls, the lips and the vents, and download the STL from the Parts tab. Nothing to install.
+
 <p align="center">
   <img src="./views/sheet.png" alt="Labeled views of the mixer sleeve" width="900" />
 </p>
@@ -109,3 +111,11 @@ Outside size: 198.2 × 34 × 213.5 mm.
 On a P1S this slices to 122 layers, about 3 h 14 min and 153 g of PLA.
 The floor edge at the open end stays sharp: smlibpy cannot round it where it runs into the floor fillets. The template uses PLA;
 for a part that holds weight on a wall for years, switch the filament to PETG or ASA.
+
+## In the browser
+
+`web/index.html` is the configurator running in the browser on manifold-3d, published at
+<https://dz0ny.github.io/printforge/mixer-sleeve/> on every push to main. The geometry is ported by hand in `mixer_sleeve.web.js`; the
+settings and the derived sizes are translated from `mixer_sleeve.py` by the skill's
+`web/export_web.py`. The parts match smlibpy to 0.05 % in volume. The floor and end-stop fillets are ported; the 1 mm rounds on the lip ends, the open end and the slope stay sharp in the browser. The .py stays the source of the STEP, the views and
+the printed STL.

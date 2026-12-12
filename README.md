@@ -94,14 +94,14 @@ collar and a mixer that could not pass under its own lips.
 
 ## Examples
 
-All the projects are smlibpy models. Each folder keeps its own copy of the
+All the projects are smlibpy models, and each one also runs in the browser. Each folder keeps its own copy of the
 scripts, and each one's README says what changed in the port.
 
 | Project | What it is | Device it fits | Live |
 |---|---|---|---|
-| [`projects/mixer-sleeve`](./projects/mixer-sleeve) | Wall sleeve with lips, hex vents and a low end stop | Behringer Xenyx 1002SFX mixer, 190 mm wide | `uv run mixer_sleeve.py --serve` |
-| [`projects/gutter-outlet`](./projects/gutter-outlet) | Outlet funnel from a half-round gutter to a round downpipe, no inner lip anywhere | NW 280 gutter, 127 mm inside, to a 58 mm pipe | `uv run gutter_outlet.py --serve` |
-| [`projects/mixer-riser`](./projects/mixer-riser) | Two side pieces with a dovetail puzzle joint that hold the mixer sleeve above a keyboard, tilted 15° toward the player, no screws between prints | Yamaha Tyros 3, four M5 holes, outer pair 330 mm and inner pair 270 mm apart | `uv run mixer_riser.py --serve` |
+| [`projects/mixer-sleeve`](./projects/mixer-sleeve) | Wall sleeve with lips, hex vents and a low end stop | Behringer Xenyx 1002SFX mixer, 190 mm wide | **[Try it in your browser](https://dz0ny.github.io/printforge/mixer-sleeve/)** or `uv run mixer_sleeve.py --serve` |
+| [`projects/gutter-outlet`](./projects/gutter-outlet) | Outlet funnel from a half-round gutter to a round downpipe, no inner lip anywhere | NW 280 gutter, 127 mm inside, to a 58 mm pipe | **[Try it in your browser](https://dz0ny.github.io/printforge/gutter-outlet/)** or `uv run gutter_outlet.py --serve` |
+| [`projects/mixer-riser`](./projects/mixer-riser) | Two side pieces with a dovetail puzzle joint that hold the mixer sleeve above a keyboard, tilted 15° toward the player, no screws between prints | Yamaha Tyros 3, four M5 holes, outer pair 330 mm and inner pair 270 mm apart | **[Try it in your browser](https://dz0ny.github.io/printforge/mixer-riser/)** or `uv run mixer_riser.py --serve` |
 | [`projects/cocoa-dispenser`](./projects/cocoa-dispenser) | Push-button cocoa duster for latte art: a sieve cup on a ratchet rack that taps as you press, a printed tube spring and five bayonet stencils | A coffee cup, held just above it | **[Try it in your browser](https://dz0ny.github.io/printforge/cocoa-dispenser/)** or `uv run cocoa_dispenser.py --serve` |
 | [`projects/car-trash-bin`](./projects/car-trash-bin) | Cup-holder trash bin with a TPU swirl-slit flap lid, a screw ring and a hidden coin pocket; four grip textures and your own lettering | Car cup holder, 74 mm at the top, 60 mm deep | **[Try it in your browser](https://dz0ny.github.io/printforge/car-trash-bin/)** or `uv run car_trash_bin.py --serve` |
 

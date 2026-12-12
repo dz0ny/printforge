@@ -92,6 +92,42 @@
         "projects/cocoa-dispenser/web"
       ],
       "port": 8771
+    },
+    {
+      "name": "gutter-outlet-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8772",
+        "--directory",
+        "projects/gutter-outlet/web"
+      ],
+      "port": 8772
+    },
+    {
+      "name": "mixer-riser-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8773",
+        "--directory",
+        "projects/mixer-riser/web"
+      ],
+      "port": 8773
+    },
+    {
+      "name": "mixer-sleeve-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8774",
+        "--directory",
+        "projects/mixer-sleeve/web"
+      ],
+      "port": 8774
     }
   ]
 }
