@@ -166,7 +166,7 @@ async function build() {
     const M = await engine(), pf = pfKit(M); pf.font = FONT;
     const model = pfModel(pfParams(values), pf), parts = [];
     for (const [name, m] of Object.entries(model.parts)) {
-      const pr = pf.forPrint(m, model.printFlip && model.printFlip[name]);
+      const pr = pf.forPrint((model.printParts && model.printParts[name]) || m, model.printFlip && model.printFlip[name]);
       const bb = pr.boundingBox();
       parts.push({ name, use: geom(m.getMesh()), print: geom(pr.getMesh()), stl: stl(pr.getMesh()),
                    size: bb.max.map((v, i) => v - bb.min[i]), vol: m.volume() });

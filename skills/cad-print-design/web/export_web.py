@@ -46,6 +46,9 @@ class Untranslatable(Exception):
     pass
 
 
+LOCALS = set()  # Loop names of the comprehension being translated.
+
+
 def js(node, names):
     """Translate one Python expression to JS; names are the constants defined so far."""
     t = type(node)
@@ -55,6 +58,8 @@ def js(node, names):
         if isinstance(node.value, (int, float, str)):
             return json.dumps(node.value)
     elif t is ast.Name:
+        if node.id in LOCALS:
+            return node.id
         if node.id in names:
             return f"P.{node.id}"
         if node.id in ("True", "False"):
@@ -75,6 +80,18 @@ def js(node, names):
         return f"({js(node.test, names)} ? {js(node.body, names)} : {js(node.orelse, names)})"
     elif t in (ast.Tuple, ast.List):
         return "[" + ", ".join(js(e, names) for e in node.elts) + "]"
+    elif t is ast.ListComp and len(node.generators) == 1:
+        g = node.generators[0]
+        it = g.iter
+        if (isinstance(g.target, ast.Name) and not g.ifs and isinstance(it, ast.Call)
+                and isinstance(it.func, ast.Name) and it.func.id == "range" and len(it.args) == 1):
+            n = js(it.args[0], names)
+            LOCALS.add(g.target.id)
+            try:
+                body = js(node.elt, names)
+            finally:
+                LOCALS.discard(g.target.id)
+            return f"Array.from({{ length: {n} }}, (_, {g.target.id}) => {body})"
     elif t is ast.Subscript:
         return f"{js(node.value, names)}[{js(node.slice, names)}]"
     elif t is ast.Attribute and isinstance(node.value, ast.Name) and node.value.id == "math":
@@ -104,6 +121,46 @@ def js(node, names):
     raise Untranslatable(ast.unparse(node))
 
 
+def assign_js(node, names, out, bad, indent):
+    """Translate one constants-block statement: NAME = expr, A, B = x, y, or an if/else of them."""
+    pad = "  " * indent
+    if isinstance(node, ast.If):
+        try:
+            test = js(node.test, names)
+        except Untranslatable as e:
+            bad.append(f"line {node.lineno}: if {e}")
+            return
+        out.append(f"{pad}if ({test}) {{")
+        for n in node.body:
+            assign_js(n, names, out, bad, indent + 1)
+        if node.orelse:
+            out.append(f"{pad}}} else {{")
+            for n in node.orelse:
+                assign_js(n, names, out, bad, indent + 1)
+        out.append(f"{pad}}}")
+        return
+    if not isinstance(node, (ast.Assign, ast.AnnAssign)) or node.value is None:
+        return
+    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+    if len(targets) != 1:
+        return
+    tgt, val = targets[0], node.value
+    if isinstance(tgt, ast.Tuple) and isinstance(val, ast.Tuple) and len(tgt.elts) == len(val.elts):
+        pairs = list(zip(tgt.elts, val.elts))
+    else:
+        pairs = [(tgt, val)]
+    for t, v in pairs:
+        if not isinstance(t, ast.Name) or not t.id.isupper():
+            continue
+        try:
+            expr = js(v, names)
+        except Untranslatable as e:
+            bad.append(f"line {node.lineno}: {t.id} = {e}")
+            continue
+        out.append(f"{pad}P.{t.id} = (\"{t.id}\" in over) ? over.{t.id} : {expr};")
+        names.add(t.id)
+
+
 def params_js(path):
     """Return JS source of pfParams(over): the model's constants block, settings overridable."""
     src = Path(path).read_text(encoding="utf-8")
@@ -112,19 +169,7 @@ def params_js(path):
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
             break
-        if not (isinstance(node, (ast.Assign, ast.AnnAssign))):
-            continue
-        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-        if len(targets) != 1 or not isinstance(targets[0], ast.Name) or not targets[0].id.isupper():
-            continue
-        name = targets[0].id
-        try:
-            expr = js(node.value, names)
-        except Untranslatable as e:
-            bad.append(f"line {node.lineno}: {name} = {e}")
-            continue
-        out.append(f"  P.{name} = (\"{name}\" in over) ? over.{name} : {expr};")
-        names.add(name)
+        assign_js(node, names, out, bad, 1)
     if bad:
         raise SystemExit("export_web: cannot translate these values to JS:\n  " + "\n  ".join(bad))
     return "function pfParams(over = {}) {\n  const P = {};\n" + "\n".join(out) + "\n  return P;\n}\n"

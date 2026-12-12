@@ -80,6 +80,18 @@
         "projects/car-trash-bin/web"
       ],
       "port": 8770
+    },
+    {
+      "name": "cocoa-dispenser-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8771",
+        "--directory",
+        "projects/cocoa-dispenser/web"
+      ],
+      "port": 8771
     }
   ]
 }

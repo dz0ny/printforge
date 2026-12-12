@@ -142,6 +142,23 @@ function pfKit(M) {
     return CrossSection.ofPolygons([left.concat(right.reverse())], "NonZero");
   };
 
+  // strokeRound: like smlibpy's default Stroke, with round ends and round corners.
+  pf.strokeRound = (pts, w, seg = 32) => CrossSection.union([
+    ...pts.slice(1).map((q, i) => pf.stroke([pts[i], q], w)),
+    ...pts.map(([x, y]) => CrossSection.circle(w / 2, seg).translate([x, y]))]);
+
+  // roundTop: the ring to cut away for a fillet of radius R on the convex top edge of a round
+  // part, a circle of radius rc at height zc, as smlibpy's fillet leaves it.
+  pf.roundTop = (rc, zc, R) => {
+    const pts = [[rc + 0.02, zc + 0.02], [rc + 0.02, zc - R]];
+    for (let i = 0; i <= 16; i++) {
+      const a = (Math.PI / 2) * (i / 16);
+      pts.push([rc - R + R * Math.cos(a), zc - R + R * Math.sin(a)]);
+    }
+    pts.push([rc - R, zc + 0.02]);
+    return pf.revolve(pts);
+  };
+
   // forPrint: turn a part into its print orientation and stand it on the bed at the origin.
   pf.forPrint = (p, flip) => {
     if (flip) p = p.rotate(180, 0, 0);

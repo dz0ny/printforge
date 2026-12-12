@@ -197,12 +197,12 @@ When a part's projections have arcs, the chains measure the straight edges only;
 
 ## 6c. Browser export: the configurator without Python
 
-When the user wants the configurator to run in a browser with nothing installed (to share it, use it on a phone, or host it), export the model to one HTML page that builds it with [manifold-3d](https://github.com/elalish/manifold) (WebAssembly, Apache-2.0). The smlibpy script stays the source of truth: the STEP, `check_part.py`, the 3MFs and the views still come from it. The page is a second, mesh-only copy of the geometry for customizing and STL download. The car trash bin (`projects/car-trash-bin`) is the worked example.
+When the user wants the configurator to run in a browser with nothing installed (to share it, use it on a phone, or host it), export the model to one HTML page that builds it with [manifold-3d](https://github.com/elalish/manifold) (WebAssembly, Apache-2.0). The smlibpy script stays the source of truth: the STEP, `check_part.py`, the 3MFs and the views still come from it. The page is a second, mesh-only copy of the geometry for customizing and STL download. The car trash bin (`projects/car-trash-bin`) and the cocoa dispenser (`projects/cocoa-dispenser`, helical spring slots, 2D stencil drawings, 900 sieve holes) are the worked examples.
 
 What is translated and what is ported:
 
-- **Translated by `web/export_web.py`.** The settings with their groups, ranges, dropdowns and text boxes come from the configurator's own parser. Every UPPER_CASE value above the first `def` becomes `pfParams(overrides)` in JS, the fixed values and the derived ones alike: arithmetic, `min`/`max`/`abs`/`round`/`int`, `math.*`, tuples, indexing and `a if c else b`. Anything else stops the export with its line. So a new fit or derived size in the .py reaches the page on the next export with no JS change.
-- **Ported by hand to `<stem>.web.js`.** The geometry is a function `pfModel(P, pf)` returning `{parts: {name: Manifold}, device, printFlip: {name: true}}`. Keep one JS function per Python function, with the same names and order, so a diff of the two files reads line by line. `check_design()` becomes `pf.check(cond, msg)`; a failed check shows in the page's status bar.
+- **Translated by `web/export_web.py`.** The settings with their groups, ranges, dropdowns and text boxes come from the configurator's own parser. Every UPPER_CASE value above the first `def` becomes `pfParams(overrides)` in JS, the fixed values and the derived ones alike: arithmetic, `min`/`max`/`abs`/`round`/`int`, `math.*`, tuples, indexing, `a if c else b`, `A, B = x, y`, `[expr for k in range(n)]` and top-level `if`/`else` blocks of such assignments. Anything else stops the export with its line. So a new fit or derived size in the .py reaches the page on the next export with no JS change.
+- **Ported by hand to `<stem>.web.js`.** The geometry is a function `pfModel(P, pf)` returning `{parts: {name: Manifold}, device, printFlip: {name: true}, printParts: {name: Manifold}}`; `printParts` is optional and replaces a part in its print STL only, as the cocoa dispenser's spring prints at its free length but shows compressed in the assembly. Keep one JS function per Python function, with the same names and order, so a diff of the two files reads line by line. `check_design()` becomes `pf.check(cond, msg)`; a failed check shows in the page's status bar.
 
 The `pf` helpers in `web/pf_kit.js` mirror smlibpy:
 
@@ -217,6 +217,10 @@ The `pf` helpers in `web/pf_kit.js` mirror smlibpy:
 | `Text(s, size)` | `pf.text(s, size)` | Same font (Lato) and capital height; returns `{cs, min, max}` |
 | `Text(...).extrude(h).bend(...)` round a tube | `pf.wrap(cs.extrude(h), r, xMid, yMid, zMid)` | Refines, then bends onto radius r on the -Y side |
 | `Stroke(ThreePointArc(a, b, c), w)` | `pf.stroke(pf.arc3(a, b, c), w)` | Square ends |
+| `Stroke(path, w)` (round ends), `Slot`, `ArcSlot` | `pf.strokeRound(pts, w)` | Round ends and corners |
+| `fillet` of the top edge of a round part | `.subtract(pf.roundTop(rc, zc, R))` | Convex circular edges only |
+| `Ellipse(rx, ry)` | `CrossSection.circle(1, 64).scale([rx, ry])` | |
+| `Polygon(...).on(Plane.XZ).extrude(w)` centred | `Manifold.extrude(pf.poly(pts), w).rotate(90, 0, 0).translate(0, w / 2, 0)` | (x, z) drawn, w across Y |
 | `Circle(r)` sketch minus cuts, `extrude` | `pf.CrossSection.circle(r, 144).subtract(...)`, `.extrude(h)` | |
 
 Steps:

@@ -36,7 +36,7 @@ for (const [name, part] of Object.entries(model.parts)) {
               `  ${part.numTri()} tris  status ${part.status()}`);
   if (stlDir) {
     mkdirSync(stlDir, { recursive: true });
-    const p = pf.forPrint(part, model.printFlip && model.printFlip[name]);
+    const p = pf.forPrint((model.printParts && model.printParts[name]) || part, model.printFlip && model.printFlip[name]);
     writeFileSync(join(stlDir, `${name}.stl`), stl(p));
   }
 }

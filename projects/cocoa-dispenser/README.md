@@ -7,6 +7,9 @@ the lid: every click shakes the cup, and the cocoa falls as a fine, even dust th
 heart in the stencil. No shutter: the fine holes hold the cocoa at rest, it bridges over
 them, the way the LatteShot works.
 
+**[Try it in your browser](https://dz0ny.github.io/printforge/cocoa-dispenser/)**: pick the stencil, change the sizes, fits and
+spring, cut the assembly in half, and download the STLs from the Parts tab. Nothing to install.
+
 Version 4 has six parts. One slim tube replaces the stand and the hopper, the stencil locks into its bottom with a bayonet, and the rod is part of the
 cocoa cup.
 
@@ -163,3 +166,9 @@ because meshing the holes for every check took minutes. A warm run takes about 3
   The other values are fixed in the script. Its Section
   view cuts the assembly from the front, the side or the top, with a slider for the
   place of the cut and each part named on its cut face.
+- `web/index.html` is the same configurator in the browser, built on manifold-3d from
+  `cocoa_dispenser.web.js`, a hand port of the geometry; the settings and every derived
+  size are translated from the .py by the skill's `web/export_web.py`. It is published
+  at <https://dz0ny.github.io/printforge/cocoa-dispenser/>. The parts match smlibpy to 0.1 % in volume, the spring to 0.8 %.
+  It runs the design rules of `check_design()`, but not the tongue and interference
+  checks or the plate STL of a full `uv run cocoa_dispenser.py`.
