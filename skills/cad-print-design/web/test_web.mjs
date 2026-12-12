@@ -41,6 +41,8 @@ for (const [name, part] of Object.entries(model.parts)) {
   }
 }
 console.log(`built in ${ms.toFixed(0)} ms`);
+const bad = Object.entries(model.parts).filter(([, p]) => p.status() !== "NoError" || !(p.volume() > 0));
+if (bad.length) { console.error("broken parts: " + bad.map(([n]) => n).join(", ")); process.exit(1); }
 
 function stl(part) {
   const m = part.getMesh(), n = m.triVerts.length / 3, out = Buffer.alloc(84 + 50 * n);

@@ -6,6 +6,9 @@ falls out on a bend. A ring screws onto the neck and clamps the disc. The base
 screws onto the bottom and hides a coin pocket under the floor. The grip zone
 above the cup holder takes one of four textures and your own lettering.
 
+**[Try it in your browser](https://dz0ny.github.io/printforge/car-trash-bin/)**: change the cup holder size, texture and
+lettering, and download the STLs from the Parts tab. Nothing to install.
+
 <p align="center">
   <img src="./views/sheet.png" alt="Labeled views of the car trash bin" width="900" />
 </p>
@@ -104,7 +107,7 @@ uv run car_trash_bin.py --serve --open
 ## In the browser, no Python
 
 `web/index.html` is the same configurator running in the browser on
-manifold-3d. It has the 7 settings, a 3D view with a cut-in-half mode, and a
+manifold-3d, published at <https://dz0ny.github.io/printforge/car-trash-bin/> by the Pages workflow on every push to main. It has the 7 settings, a 3D view with a cut-in-half mode, and a
 Parts tab with an STL per part. It builds in under a second. Open it over http
 with `python3 -m http.server --directory web` or the `car-trash-bin-web` server
 in `.claude/launch.json`, or put the folder on any web host.
