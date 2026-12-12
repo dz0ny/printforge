@@ -1,7 +1,7 @@
 // Browser port of mixer_sleeve.py on manifold-3d. Each function mirrors the one of the same
 // name in the .py; the constants (P) are translated from the .py by export_web.py.
-// The floor and end-stop fillets are added strips that follow the walls, and the outer rounds
-// come from a rounded box; the 1 mm rounds on the lip ends, the open end and the slope stay sharp.
+// The floor and end-stop fillets are added strips that follow the walls. ROUND comes from a
+// rounded outer box and one pf.roundEdge per edge that round_edges() rounds in smlibpy.
 function pfModel(P, pf) {
   const { Manifold, CrossSection } = pf;
   const U = (l) => Manifold.union(l.filter(Boolean));
@@ -100,7 +100,7 @@ function pfModel(P, pf) {
 
   // A concave fillet of radius R between a wall at y = 0 (material at y < 0) and the floor at z = zf,
   // as the 2D (y, z) region to add.
-  function filletYZ(R, zf, n = 16) {
+  function filletYZ(R, zf, n = 48) {
     const pts = [[-0.05, zf - 0.05], [R, zf - 0.05]];
     for (let i = 0; i <= n; i++) {
       const a = (Math.PI * 3) / 2 - (Math.PI / 2) * (i / n);
@@ -110,13 +110,66 @@ function pfModel(P, pf) {
     return pts;
   }
 
+  function round_edges(lip_end) {
+    const R = P.ROUND, y0 = P.WALL, y1 = P.WALL + P.IN_D, H = P.OUT_H, zt = P.BASE + P.IN_H, zb = zt - P.FILL;
+    const e = outline_edges(P.CLEAR, -1, P.LEN), lowY = sideY(e[0]), highY = sideY(e[2]);
+    const up = [0, 0, 1], down = [0, 0, -1], ed = [];
+    const add = (A, B, n1, n2) => { if (Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) > 0.01) ed.push(pf.roundEdge(A, B, n1, n2, R)); };
+    // The inner wall tops where the lips are cut away.
+    for (const [xa, xb] of [[0, P.LIP_FREE], [lip_end, P.LEN]]) {
+      add([xa, y0, H], [xb, y0, H], up, [0, 1, 0]);
+      add([xa, y1, H], [xb, y1, H], up, [0, -1, 0]);
+    }
+    // Each lip end: its top edge, and the bottom edge of the fill under it.
+    for (const [x, sx] of [[P.LIP_FREE, -1], [lip_end, 1]]) {
+      add([x, y0, H], [x, lowY(x) + P.LIP, H], up, [sx, 0, 0]);
+      add([x, highY(x) - P.LIP, H], [x, y1, H], up, [sx, 0, 0]);
+      if (P.FILL > 0) {
+        add([x, lowY(x), zb], [x, lowY(x) + P.LIP - P.FILL, zb], down, [sx, 0, 0]);
+        add([x, highY(x) - P.LIP + P.FILL, zb], [x, highY(x), zb], down, [sx, 0, 0]);
+      }
+    }
+    const X = P.TOTAL_LEN;
+    if (P.END_TRI > 0) {
+      const yb0 = y0 + P.BOW, yb1 = y1 - P.BOW, dz = H - P.END_H;
+      const nl = [0, dz, P.END_TRI], nr = [0, -dz, P.END_TRI];     // Up out of the two slanted cuts.
+      add([X, yb0, H], [X, yb0 + P.END_TRI, P.END_H], [1, 0, 0], nl);
+      add([X, yb0 + P.END_TRI, P.END_H], [X, yb1 - P.END_TRI, P.END_H], [1, 0, 0], up);
+      add([X, yb1 - P.END_TRI, P.END_H], [X, yb1, H], [1, 0, 0], nr);
+      add([P.LEN, yb0, H], [X, yb0, H], up, nl);
+      add([P.LEN, yb1, H], [X, yb1, H], up, nr);
+      add([P.LEN, y0, H], [P.LEN, yb0, H], up, [-1, 0, 0]);
+      add([P.LEN, yb1, H], [P.LEN, y1, H], up, [-1, 0, 0]);
+    } else {
+      const n = [1, 0, 1], a = [X, 0, P.END_H], b = [X - (H - P.END_H), 0, H];
+      add(a, b, [0, -1, 0], n);
+      add([a[0], P.OUT_D, a[2]], [b[0], P.OUT_D, b[2]], [0, 1, 0], n);
+    }
+    return ed;
+  }
+
+  // smlibpy's END_FILLET runs on along the edges that join the floor edge smoothly: round the
+  // floor fillet at the stop, then up each wall-to-stop corner to the cavity top. Low side, then
+  // mirrored, as the outline is symmetric.
+  function endFilletRun(lowY) {
+    const r = P.END_FILLET, F = P.FILLET, zf = P.BASE, zt = P.BASE + P.IN_H, yw = lowY(P.LEN), yc = P.WALL + P.IN_D / 2;
+    const prof = filletYZ(r, 0);                         // Material at u < 0 and v < 0, filled into u, v > 0.
+    // Round the floor fillet: revolve about its axis (along X through c), over its quarter.
+    const ring = Manifold.revolve(pf.poly(prof.map(([u, v]) => [F - u, -v])), 48, 90)
+      .transform([0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, P.LEN, yw + F, zf + F, 1]);
+    // Up the corner of the wall and the stop.
+    const up = Manifold.extrude(pf.poly(prof.map(([u, v]) => [P.LEN - v, yw + u])), zt - zf - F).translate(0, 0, zf + F);
+    const low = ring.add(up);
+    return [low, low.mirror([0, 1, 0]).translate(0, 2 * yc, 0)];
+  }
+
   function build() {
     check_design();
     const y0 = P.WALL, y1 = P.WALL + P.IN_D, zf = P.BASE, zt = P.BASE + P.IN_H, R = P.ROUND;
     // The outer box, with ROUND on all its edges.
     let part = R > 0
       ? Manifold.hull([0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 1].map((k) =>
-        pf.sphere(R, 24).translate(i ? P.TOTAL_LEN - R : R, j ? P.OUT_D - R : R, k ? P.OUT_H - R : R)))))
+        pf.sphere(R, 64).translate(i ? P.TOTAL_LEN - R : R, j ? P.OUT_D - R : R, k ? P.OUT_H - R : R)))))
       : box(0, 0, 0, P.TOTAL_LEN, P.OUT_D, P.OUT_H);
     const cuts = [
       Manifold.extrude(outline(P.CLEAR, -1, P.LEN), zt - zf).translate(0, 0, zf),
@@ -143,6 +196,10 @@ function pfModel(P, pf) {
       part = part.subtract(pf.xz(wedge, P.OUT_D + 2, -1));
     }
 
+    // ROUND on the edges round_edges() picks after the outer box: the wall tops by the open end
+    // and the stop, the top and bottom edges of each lip end, and the end stop's cut edges.
+    if (R > 0) part = part.subtract(U(round_edges(lip_end)));
+
     // Floor fillets along both walls, bent to follow them, and the fillet at the end stop.
     const e = outline_edges(P.CLEAR, -1, P.LEN);
     const lowY = sideY(e[0]), highY = sideY(e[2]);
@@ -150,7 +207,9 @@ function pfModel(P, pf) {
     const lowF = strip.warp((v) => { v[1] += lowY(v[0]); });
     const highF = strip.mirror([0, 1, 0]).warp((v) => { v[1] += highY(v[0]); });
     const endF = pf.xz(filletYZ(P.END_FILLET, zf).map(([u, z]) => [P.LEN - u, z]), P.IN_D, y0);
-    part = U([part, lowF, highF, endF]);
+    part = U([part, lowF, highF, endF, ...endFilletRun(lowY)]);
+    // Drop slivers of no volume that a cutter can leave where it ends on an open edge.
+    part = Manifold.compose(part.decompose().filter((c) => c.volume() > 0.01));
 
     const marks = hole_points().map(([x, y]) => pf.cyl(P.MARK_D / 2, P.MARK_DEPTH + 1, -1, 32).translate(x, y, 0));
     part = part.subtract(U([...marks, vents()]));

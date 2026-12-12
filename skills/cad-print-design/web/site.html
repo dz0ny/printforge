@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrintForge: printable parts you size in the browser</title>
+<meta name="description" content="Parametric 3D-printable parts. Set each one to the size of your device, watch it rebuild in your browser, and download the STL.">
+<meta property="og:title" content="PrintForge: printable parts you size in the browser">
+<meta property="og:description" content="Set each part to the size of your device, watch it rebuild in your browser, and download the STL.">
+<meta property="og:image" content="/*PF_OG_IMAGE*/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #dce3e9;   /* Drafting film: the renders' own blue-grey reads as part of the sheet. */
+  --stage: #e9eef2;
+  --ink: #16233a;
+  --muted: #4d5d70;
+  --rule: #7f93a8;
+  --signal: #f2c200;  /* The yellow of a dimension being edited. */
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); }
+body {
+  margin: 0;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-variation-settings: "wdth" 100;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  font-feature-settings: "tnum" 1;
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--signal); outline-offset: 4px; }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
+
+.mast { display: flex; justify-content: space-between; align-items: baseline; padding-top: 28px; }
+.mark { font-weight: 800; font-variation-settings: "wdth" 125; font-size: 1.05rem; letter-spacing: .01em; text-decoration: none; }
+.mast nav a { color: var(--muted); text-decoration: none; }
+.mast nav a:hover { color: var(--ink); text-decoration: underline; }
+
+.hero { padding: clamp(56px, 10vw, 120px) 0 clamp(40px, 6vw, 72px); }
+.hero h1 {
+  margin: 0;
+  max-width: 13ch;
+  font-weight: 760;
+  font-variation-settings: "wdth" 118;
+  font-size: clamp(2.6rem, 6.4vw, 5.25rem);
+  line-height: 1.02;
+  letter-spacing: -.015em;
+}
+.hero p { margin: 28px 0 0; max-width: 58ch; color: var(--muted); font-size: 1.1875rem; }
+
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: clamp(36px, 5vw, 64px) clamp(24px, 3vw, 40px);
+  padding-bottom: clamp(64px, 10vw, 120px);
+}
+.part { grid-column: span 2; display: flex; flex-direction: column; text-decoration: none; }
+.part.wide { grid-column: span 3; }
+.part.full { grid-column: span 6; }
+
+.stage {
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  background: var(--stage);
+  position: relative;
+}
+.part.wide .stage, .part.full .stage { aspect-ratio: 16 / 9; }
+.stage img { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; transition: transform .35s ease; }
+.part:hover .stage img { transform: translateY(-4px); }
+
+/* The signature: each part's overall size as a drawing's dimension line under its picture. */
+.dim { position: relative; display: flex; align-items: center; margin: 14px 0 18px; color: var(--muted); }
+.dim::before, .dim::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+.dim span { padding: 0 12px; font-size: .875rem; white-space: nowrap; }
+.dim i { position: absolute; top: 50%; width: 1px; height: 12px; margin-top: -6px; background: var(--rule); }
+.dim i:first-child { left: 0; }
+.dim i:last-child { right: 0; }
+
+.part h2 {
+  margin: 0;
+  font-weight: 700;
+  font-variation-settings: "wdth" 108;
+  font-size: 1.375rem;
+  line-height: 1.2;
+  max-width: 30ch;
+}
+.part p { margin: 8px 0 0; color: var(--muted); }
+.go {
+  align-self: flex-start;
+  margin-top: 16px;
+  font-weight: 650;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 2px;
+}
+.part:hover .go { border-bottom-color: var(--signal); }
+
+footer { border-top: 1px solid var(--rule); padding: 28px 0 48px; color: var(--muted); font-size: .9375rem; }
+footer p { margin: 0; max-width: 70ch; }
+
+@media (max-width: 900px) {
+  .part, .part.wide { grid-column: span 3; }
+  .part .stage { aspect-ratio: 4 / 3; }
+}
+@media (max-width: 600px) {
+  .catalog { grid-template-columns: 1fr; }
+  .part, .part.wide, .part.full { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage img { transition: none; }
+  .part:hover .stage img { transform: none; }
+}
+</style>
+</head>
+<body>
+<header class="wrap mast">
+  <a class="mark" href="./">PrintForge</a>
+  <nav><a href="/*PF_REPO*/">Source on GitHub</a></nav>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <h1>Printable parts that fit your things</h1>
+    <p>Each part is a parametric model. Open one, set it to the size of your device, and it rebuilds in
+      your browser as you go. When it fits, download the STLs from its Parts tab. Nothing to install.</p>
+  </section>
+  <section class="catalog" aria-label="Parts">
+/*PF_PARTS*/
+  </section>
+</main>
+<footer class="wrap">
+  <p>Every part here is an smlibpy model in the <a href="/*PF_REPO*/">PrintForge repository</a>, with its STEP,
+    print files and labeled views. These pages rebuild the same geometry with manifold-3d, so the sizes match the model.</p>
+</footer>
+</body>
+</html>

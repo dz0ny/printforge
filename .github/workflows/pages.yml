@@ -1,4 +1,5 @@
-# Build every project that has a browser port (<stem>.web.js) into a page and publish them on GitHub Pages:
+# Build every project that has a browser port (<stem>.web.js) into a page, plus an index page with
+# their previews (skills/cad-print-design/web/site.py), and publish them on GitHub Pages:
 # https://dz0ny.github.io/printforge/<project>/
 name: Pages
 
@@ -36,18 +37,8 @@ jobs:
           node-version: "22"
       - name: Install manifold-3d and opentype.js
         run: npm install --prefix "$PF_WEB_DIR" --ignore-scripts manifold-3d@3.5.5 opentype.js@1.3.4
-      - name: Export and test each browser port
-        run: |
-          mkdir -p site
-          echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PrintForge configurators</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;background:#0d1117;color:#e6edf3}a{color:#7aa7ff}</style></head><body><h1>PrintForge configurators</h1><p>Each part rebuilds in your browser as you change its settings. Download the STLs from its Parts tab.</p><ul>' > site/index.html
-          for port in projects/*/*.web.js; do
-            dir=$(dirname "$port"); name=$(basename "$dir"); model="${port%.web.js}.py"
-            python skills/cad-print-design/web/export_web.py "$model" --out "site/$name/index.html"
-            node skills/cad-print-design/web/test_web.mjs "site/$name/$(basename "${port%.web.js}").bundle.mjs"
-            echo "<li><a href=\"$name/\">$name</a></li>" >> site/index.html
-          done
-          echo '</ul><p><a href="https://github.com/dz0ny/printforge">Source on GitHub</a></p></body></html>' >> site/index.html
-          ls -la site site/*
+      - name: Build the configurators and the index page
+        run: python skills/cad-print-design/web/site.py projects site --repo "https://github.com/${{ github.repository }}"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

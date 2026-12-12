@@ -245,6 +245,27 @@ function pfKit(M) {
     return new Manifold(new M.Mesh({ numProp: 3, vertProperties: v, triVerts: new Uint32Array(t) }));
   };
 
+  // roundEdge: the solid to cut away for a fillet of radius R on a straight convex edge from A to
+  // B, where n1 and n2 are the outward normals of the two faces that meet there (any angle).
+  pf.roundEdge = (A, B, n1, n2, R, n = 24) => {
+    const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const e1 = unit(n1), L = Math.hypot(...sub(B, A));
+    const c = dot(e1, unit(n2)), e2 = unit(n2.map((v, i) => unit(n2)[i] - c * e1[i])), s = dot(unit(n2), e2);
+    const cy = (-R * (1 - c)) / s, ang = Math.atan2(s, c), e = 0.02;
+    const pts = [[e * (1 + c), e * s], [e, cy], [0, cy]];
+    for (let i = 1; i < n; i++) {
+      const a = (ang * i) / n;
+      pts.push([-R + R * Math.cos(a), cy + R * Math.sin(a)]);
+    }
+    const t2 = [-R + R * c, cy + R * s];
+    pts.push(t2, [t2[0] + e * c, t2[1] + e * s]);
+    let d = unit(sub(B, A)), o = A;
+    if (dot(cross(e1, e2), d) < 0) { d = d.map((v) => -v); o = B; }  // Keep the frame right-handed.
+    return Manifold.extrude(pf.poly(pts), L).transform([...e1, 0, ...e2, 0, ...d, 0, ...o, 1]);
+  };
+
   // xz: an outline drawn in (x, z), as on smlibpy's Plane.XZ, extruded w across Y from y0.
   // Either takes a point list or a CrossSection.
   const cs2 = (pts) => (Array.isArray(pts) ? pf.poly(pts) : pts);

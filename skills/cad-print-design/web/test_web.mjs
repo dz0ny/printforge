@@ -1,6 +1,6 @@
 // Build a browser-exported model in Node and print each part's size, volume and genus,
 // to compare with smlibpy (check_part.py prints the same) before trusting the page.
-// Usage: node test_web.mjs <stem>.bundle.mjs ['{"TEXTURE": 3, "TEXT": "BIN"}'] [--stl outdir]
+// Usage: node test_web.mjs <stem>.bundle.mjs ['{"TEXTURE": 3, "TEXT": "BIN"}'] [--stl outdir] [--json sizes.json]
 // Needs manifold-3d and opentype.js in PF_WEB_DIR (default ~/.cache/printforge/web):
 //   npm install --prefix ~/.cache/printforge/web manifold-3d@3.5.5 opentype.js@1.3.4
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -13,6 +13,8 @@ const dir = process.env.PF_WEB_DIR || join(homedir(), ".cache", "printforge", "w
 const args = process.argv.slice(2);
 const stlAt = args.indexOf("--stl");
 const stlDir = stlAt >= 0 ? args.splice(stlAt, 2)[1] : null;
+const jsonAt = args.indexOf("--json");
+const jsonOut = jsonAt >= 0 ? args.splice(jsonAt, 2)[1] : null;
 const [bundlePath, overJson] = args;
 const over = overJson ? JSON.parse(overJson) : {};
 
@@ -41,6 +43,16 @@ for (const [name, part] of Object.entries(model.parts)) {
   }
 }
 console.log(`built in ${ms.toFixed(0)} ms`);
+if (jsonOut) {
+  // Each part's size, and the size of the assembly, for the index page.
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], parts = [];
+  for (const [name, part] of Object.entries(model.parts)) {
+    const b = part.boundingBox();
+    b.min.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], b.max[i]); });
+    parts.push({ name, size: b.max.map((v, i) => +(v - b.min[i]).toFixed(1)), volume: +(part.volume() / 1000).toFixed(2) });
+  }
+  writeFileSync(jsonOut, JSON.stringify({ parts, size: hi.map((v, i) => +(v - lo[i]).toFixed(1)), ms: Math.round(ms) }, null, 1));
+}
 const bad = Object.entries(model.parts).filter(([, p]) => p.status() !== "NoError" || !(p.volume() > 0));
 if (bad.length) { console.error("broken parts: " + bad.map(([n]) => n).join(", ")); process.exit(1); }
 

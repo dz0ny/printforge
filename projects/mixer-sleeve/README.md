@@ -117,5 +117,5 @@ for a part that holds weight on a wall for years, switch the filament to PETG or
 `web/index.html` is the configurator running in the browser on manifold-3d, published at
 <https://dz0ny.github.io/printforge/mixer-sleeve/> on every push to main. The geometry is ported by hand in `mixer_sleeve.web.js`; the
 settings and the derived sizes are translated from `mixer_sleeve.py` by the skill's
-`web/export_web.py`. The parts match smlibpy to 0.05 % in volume. The floor and end-stop fillets are ported; the 1 mm rounds on the lip ends, the open end and the slope stay sharp in the browser. The .py stays the source of the STEP, the views and
+`web/export_web.py`. The parts match smlibpy to 1.4 mm³ of 153 cm³, with every fillet and round the .py makes: the floor fillets bent along the walls, the end-stop fillet with its run round the floor fillets and up the corners, and the 1 mm rounds on the outer edges, the wall tops, the lip ends and the end stop. The .py stays the source of the STEP, the views and
 the printed STL.

@@ -128,6 +128,18 @@
         "projects/mixer-sleeve/web"
       ],
       "port": 8774
+    },
+    {
+      "name": "printforge-site",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8775",
+        "--directory",
+        "site"
+      ],
+      "port": 8775
     }
   ]
 }
