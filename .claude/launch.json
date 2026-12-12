@@ -54,6 +54,20 @@
         "8768"
       ],
       "port": 8768
+    },
+    {
+      "name": "car-trash-bin",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "projects/car-trash-bin",
+        "projects/car-trash-bin/car_trash_bin.py",
+        "--serve",
+        "--port",
+        "8769"
+      ],
+      "port": 8769
     }
   ]
 }
