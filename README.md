@@ -15,6 +15,10 @@
   <img alt="Output" src="https://img.shields.io/badge/output-STEP%20%7C%20STL-F2C200" />
 </p>
 
+<p align="center">
+  <a href="https://dz0ny.github.io/printforge/"><b>Try the parts in your browser</b></a>: pick one, size it to your device, download the STL.
+</p>
+
 PrintForge is a Claude skill for designing holders, sleeves, mounts, brackets and
 enclosures you can 3D print. Describe the part, or send a photo of the device it
 has to hold. Claude writes a parametric smlibpy model, exports a STEP and a
@@ -94,7 +98,7 @@ collar and a mixer that could not pass under its own lips.
 
 ## Examples
 
-All the projects are smlibpy models, and each one also runs in the browser. Each folder keeps its own copy of the
+All the projects are smlibpy models, and each one also runs in the browser: see them all on the [landing page](https://dz0ny.github.io/printforge/). Each folder keeps its own copy of the
 scripts, and each one's README says what changed in the port.
 
 | Project | What it is | Device it fits | Live |
