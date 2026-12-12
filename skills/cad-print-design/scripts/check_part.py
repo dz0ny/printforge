@@ -15,6 +15,12 @@ The script runs the model's build(), and device() when it exists, and prints a r
 - overhangs in the print orientation, read from <stem>.stl next to the model when it
   exists: faces that point down more than --overhang degrees and are not on the bed.
 
+With --sculta, the print STLs also go through Sculta (github.com/wrong-nebula/sculta),
+an independent mesh kernel, as a second opinion: watertight, manifold, one piece, its
+own wall-thickness estimate, and its volume against smlibpy's. It needs Node and
+sculta-3d installed once in SCULTA_DIR (default ~/.cache/printforge/sculta):
+`npm install --prefix ~/.cache/printforge/sculta sculta-3d@0.4.6`.
+
 A model with several printed parts defines parts() -> {name: shape} in print
 orientation; then validity, walls, knife edges and overhangs (<stem>_<name>.stl)
 run per part, and the device and keep-clear checks run on the assembly from build().
@@ -23,8 +29,11 @@ Exit code 1 when a check fails, so it can gate a commit. Thresholds default to a
 0.4 mm nozzle: a wall under two lines (0.9 mm) is a sliver.
 """
 import argparse
+import json
 import math
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -146,6 +155,42 @@ def overhangs(stl, limit_deg, bed_tol=0.3):
     return area, low, m
 
 
+SCULTA_DIR = Path(os.environ.get("SCULTA_DIR", Path.home() / ".cache" / "printforge" / "sculta"))
+# Runs in SCULTA_DIR so `import "sculta-3d"` resolves to its node_modules. Reads [[name, path], ...] on argv.
+SCULTA_JS = """
+import { readFileSync } from "node:fs";
+import { loadSculta } from "sculta-3d";
+const s = (await loadSculta()).createSession();
+s.setUnit("mm");
+const parts = JSON.parse(process.argv[1]);
+const lines = ['units("mm")'];
+for (const [name, path] of parts) {
+  s.insertAsset(name + ".stl", new Uint8Array(readFileSync(path)));
+  lines.push(name + ' = load("' + name + '.stl")');
+}
+s.eval(lines.join("\\n"), { strict: false });
+const out = {};
+for (const [name] of parts) {
+  out[name] = { inv: s.invariants(name), wall: s.features(name).features.wall_thickness };
+}
+console.log(JSON.stringify(out));
+"""
+
+
+def sculta_report(stls):
+    """Return {name: {"inv": ..., "wall": ...}} from Sculta for {name: stl path}, or an error string."""
+    if not shutil.which("node"):
+        return "node is not on PATH"
+    if not (SCULTA_DIR / "node_modules" / "sculta-3d").exists():
+        return f"sculta-3d is not installed: npm install --prefix {SCULTA_DIR} sculta-3d@0.4.6"
+    names = {f"p{i}": (name, str(Path(stl).resolve())) for i, (name, stl) in enumerate(stls.items())}
+    r = subprocess.run(["node", "--input-type=module", "-e", SCULTA_JS, json.dumps([[k, v[1]] for k, v in names.items()])],
+                       cwd=SCULTA_DIR, capture_output=True, text=True, timeout=600)
+    if r.returncode:
+        return (r.stderr or r.stdout).strip().splitlines()[-1]
+    return {names[k][0]: v for k, v in json.loads(r.stdout).items()}
+
+
 def fmt_pt(p):
     x, y, z = (float(v) for v in tuple(p))
     return f"({x:.1f}, {y:.1f}, {z:.1f})"
@@ -166,6 +211,7 @@ def main():
     ap.add_argument("--max-overlap", type=float, default=0.05, help="cm3 the part may share with the device or a keep-clear volume")
     ap.add_argument("--skip", default="", help="comma-separated part names to leave out, e.g. a printed spring that bends by design")
     ap.add_argument("--max-overhang-area", type=float, default=100.0, help="mm2 of unsupported faces allowed")
+    ap.add_argument("--sculta", action="store_true", help="also check the print STLs with Sculta, a second, independent mesh kernel")
     a = ap.parse_args()
 
     ns = load_model(a.model)
@@ -177,8 +223,13 @@ def main():
         if not ok:
             fails.append(text)
 
+    sculta_stls, volumes = {}, {}
+
     def check_shape(shape, label, stl):
         shape = as_part(shape)
+        if stl.exists():
+            sculta_stls[label.rstrip(": ") or "part"] = stl
+            volumes[label.rstrip(": ") or "part"] = shape.volume
         report(shape.is_valid(), f"{label}valid")
         n_solids = len(shape.solids())
         report(n_solids == 1, f"{label}{n_solids} solid(s)")
@@ -222,6 +273,24 @@ def main():
         print(f"     assembly size {ax:.1f} x {ay:.1f} x {az:.1f} mm")
     else:
         check_shape(part, "", stem.with_suffix(".stl"))
+
+    if a.sculta:
+        res = sculta_report(sculta_stls) if sculta_stls else "no print STL next to the model"
+        if isinstance(res, str):
+            report(False, f"sculta: {res}")
+        else:
+            for name, r in res.items():
+                inv, w = r["inv"], r["wall"]
+                bad = [k for k, ok in (("not watertight", inv["watertight"]), ("inconsistent winding", inv["consistent_winding"]),
+                                       (f"{inv['non_manifold_edges']} non-manifold edges", inv["non_manifold_edges"] == 0),
+                                       (f"{inv['components']} pieces", inv["components"] == 1)) if not ok]
+                report(not bad, f"sculta {name}: " + (", ".join(bad) if bad else "watertight, manifold, one piece")
+                       + f", genus {inv['genus']}")
+                # p01 ignores the odd ray that lands on a thread tip or a chamfer; min is shown for reference.
+                report(w["p01"] >= a.min_wall, f"sculta {name}: walls p01 {w['p01']:.2f} mm, median {w['median']:.2f}, "
+                       f"min {w['min']:.2f} ({w['samples']} samples)")
+                dv = abs(inv["volume"] - volumes[name]) / volumes[name] * 100
+                report(dv < 1.0, f"sculta {name}: volume {inv['volume'] / 1000:.2f} cm3, {dv:.2f} % from smlibpy")
 
     device = ns.get("device")
     if callable(device):
