@@ -1,10 +1,11 @@
 """Cocoa duster for latte art, made with smlibpy.
 
-Each press moves the cocoa cup down and the spring lifts it again.
-On the way the rack clicks past a striker tongue in the lid: one tap per tooth, which shakes the cup.
+The knob moves the cocoa cup: pull it up and push it down again. There is no spring.
+Both ways the rack clicks past a striker tongue in the lid: one tap per tooth, which shakes the cup.
+With PULL_KNOB off, a button and a spring take the place of the knob: each press moves the cup down and the spring lifts it.
 The cocoa falls through the fine sieve onto a stencil that locks into the body bottom with a bayonet.
 Three ribs in a triangle hold the cup on the rod, so nothing covers the middle of the sieve.
-Parts: body, stencil, cocoa cup with the sieve and the rack rod, lid with tongue, button and a printed tube spring.
+Parts: body, stencil, cocoa cup with the sieve and the rack rod, lid with tongue, and the knob.
 Z is up from the body underside and the rack faces +X.
 Run `uv run cocoa_dispenser.py` for the STEPs, STLs and labels, or add `--serve` for the configurator.
 """
@@ -43,9 +44,10 @@ SKIRT_H = 30.0       # Cup wall above the sieve floor, for a fill of 20 to 25 mm
 SKIRT_W = 4 * LINE   # Cup wall, 4 lines. [1.2:3].
 SIEVE_PLAY = 0.3     # Clearance per side of the cup in the body bore. [0.15:0.6].
 
-# 🔺 Carrier: three ribs in a triangle from the cup rim up to the block that carries the rod.
+# 🔺 Carrier: three ribs from the cup wall up and in, which meet under the rod.
 RIB_W = 3.0          # Rib width across.
 RIB_D = 3.0          # Rib depth along the radius.
+RIB_LEAN = 45.0      # Rib lean from vertical: a steeper rib is longer, and over 45 it needs supports. [25:45].
 
 # 🦷 Rod and rack: the tapper.
 ROD_SQ = 6.0         # Rod square side.
@@ -55,15 +57,28 @@ RACK_DEPTH = 1.3     # Tooth depth into the rod face.
 # 🖼️ Stencil: a disc with a grip flange and a collar that goes up into the body bore from below.
 STENCIL_T = 6 * LAYER  # Stencil disc thickness, which is also the grip flange. [0.8:2].
 STENCIL_PLAY = 0.3   # Clearance per side of the collar in the bore. [0.15:0.6].
-COLLAR_W = 3 * LINE  # Collar wall, 3 lines. [1.2:3].
+COLLAR_W = 1.0       # Collar wall: 2 lines with 0.1 to spare for the mesh facets, thin so its snap tabs flex. [0.9:3].
 STENCIL = 0          # Stencil shape. [choice: heart, the year 2027, bear, smiling face, euro sign].
-SHAPE_W = 46.0       # Heart width, 26 mm from the centre to its lobes; the other shapes reach as far. [36:48].
+SHAPE_W = 50.0       # Heart width, 28 mm from the centre to its lobes, 0.7 mm inside the collar; the other shapes reach as far. [36:50].
 BRIDGE = 1.6         # Width of the bridges that hold the islands of a shape, such as the bear's eyes.
-EAR_L = 10.0         # Reach of the two grip ears past the flange, to turn the stencil.
-EAR_W = 34.0         # Ear width, a wide lip for the fingers.
-EAR_H = 5.0          # Height of each ear outside the bayonet band, a solid tab for the fingers.
+EAR_L = 6.0          # Reach of the two grip ears past the flange, to pull the stencil off. [4:12].
+EAR_W = 20.0         # Ear width, a finger wide. [14:36].
+EAR_H = 0.0          # Height of a raised lip on each ear, outside the body. 0 leaves the ears flat. [0:8].
 
-# 🔒 Bayonet: three lugs on the collar, in L grooves in the body bottom.
+# 🫰 Snap fit of the stencil: push it straight up into the body bottom until it clicks, pull the ears to take it off.
+SNAP_BEAD = 0.64     # Bead on each snap tab, out from the collar. Less the play, it is the bite in the body groove. [0.4:0.9].
+SNAP_Z = 50 * LAYER  # Bead and groove centre above the flange, 8 mm: a long tab bends little at its root.
+SNAP_FLAT = 0.32     # Flat crest of the bead; its flanks are 45 degrees.
+SNAP_TAB_W = 12.0    # Width of each of the two snap tabs, above the ears.
+GUIDE_H = 20 * LAYER  # Height of the collar between the tabs, 3.2 mm: it only guides the stencil into the bore. [1.6:8].
+SNAP_ROOT = 0.8      # 45 degree fillet inside the collar foot, so a tab does not bend from a sharp corner.
+SNAP_SLOT = 1.2      # Width of the slots that free a tab from the collar.
+BOT_WALL = 2.25      # Body wall at the bottom band, from the bore out: 5 lines, with the snap groove in it.
+KEY_W = 4.0          # Width of the key on the collar that sets the way the shape points.
+KEY_D = 1.1          # Key reach out of the collar.
+KEY_H = 20 * LAYER   # Key height above the flange, 3.2 mm.
+
+# 🔒 Bayonet of the lid: three lugs on its plug, in L grooves in the body top.
 LUG_H = 2.4          # Lug height.
 LUG_D = 1.0          # Lug reach into the body wall.
 LUG_A = 20.0         # Lug width in degrees.
@@ -76,7 +91,7 @@ DETENT = 0.3         # Bump on the groove floor that the lug clicks over, so tap
 DROP_H = 20.0        # Height between the stencil lip and the sieve at full press. [8:40].
 
 # 🔘 Lid and button travel.
-STROKE = 10.0        # Button travel. [7:12].
+STROKE = 21.0        # Knob or button travel. With the knob, a whole number of teeth, so the tongue rests in a valley at both stops. [6:24].
 ROD_PLAY = 0.3       # Clearance per side of the rod in the square guide of the lid. [0.15:0.6].
 LID_T = 16 * LAYER   # Lid plate thickness. [1.6:5].
 LID_PLUG = 6.0       # Depth of the lid plug in the tube.
@@ -85,7 +100,7 @@ POUR_ANGLE = 140.0   # Pour opening in the lid: an arc between the button and th
 
 # 🧲 Lid hub and spring seat.
 LID_R = 1.0          # Round on the top edge of the guide hub.
-HUB_D = 14.0         # Guide hub diameter, with two lines of wall outside the tongue pocket.
+HUB_D = 15.0         # Guide hub diameter, with two lines of wall outside the tongue pocket.
 HUB_DOWN = 9.0       # Hub reach below the plug, for a longer guide and room for the tongue.
 SEAT_DEPTH = 8 * LAYER  # Spring seat depth in the lid top. [0.8:3].
 SPRING_PLAY = 1.0    # Clearance per side around the spring in the seat and the button skirt. [0.3:2].
@@ -100,8 +115,8 @@ ROD_PRESS = 0.05     # Tight socket clearance per side, for a drop of glue.
 TONGUE_T = 2 * LINE  # Tongue thickness of 2 lines, thin enough to flex 1 mm.
 TONGUE_L = 12.0      # Tongue length from its root to the tip, long so the root bends little. [6:16].
 TONGUE_W = 4.5       # Tongue width.
-TONGUE_BITE = 1.0    # Reach of the tip into the teeth, which is the bend per tooth. [0.3:1.2].
-TONGUE_FLEX = 1.2    # Free room behind the tongue, so it can swing out.
+TONGUE_BITE = 0.7    # Reach of the tip into the teeth, which is the bend per tooth. [0.3:1.2].
+TONGUE_FLEX = 1.6    # Free room behind the tongue, so its end can swing out with the rod pushed to it.
 
 # 🧮 Tongue root and force estimates.
 TONGUE_ROOT = 2.0    # Solid lid above the tongue root.
@@ -111,7 +126,17 @@ PETG_E = 2000.0      # Printed PETG modulus in MPa, for the tongue and spring fo
 PETG_G = PETG_E / 2.7  # Shear modulus, for the twist in the spring coils.
 SIEVE_LOAD = 1.0     # Weight in N that the spring lifts: the basket and the cocoa on it.
 
-# 🌀 Spring: a printed tube spring or a bought metal spring.
+# 🤏 Knob: no spring. The hand pulls the knob up and pushes it down, and the rack taps both ways.
+PULL_KNOB = True     # A push-pull knob with no spring, or a button on a spring. [0:1].
+KNOB_D = 40.0        # Knob head diameter: the lip that two fingers pull on. [34:46].
+KNOB_HEAD = 20 * LAYER  # Head thickness: a flat disc, 3.2 mm. [2.4:8].
+NECK_D = 13.0        # Neck diameter under the head: the rod socket with four lines of wall. [13:26].
+NECK_H = 15.0        # Neck height: the finger room under the head with the knob down. [12:20].
+KNOB_SOCKET = 8.0    # Rod depth in the neck.
+KNOB_FIT = 0.1       # Clearance per side of the rod in the neck socket.
+PIN_D = 2.0          # Cross hole through the neck and the rod, for a piece of 1.75 mm filament as the pin.
+
+# 🌀 Spring, when PULL_KNOB is off: a printed tube spring or a bought metal spring.
 PRINT_SPRING = True  # Print the tube spring, or use a bought metal spring. [0:1].
 PRELOAD = 2.5        # Spring compression at rest, against rattle and for the return over the last tooth. [2:4].
 TS_TURNS = 3         # Turns of each slot, softer and longer when more.
@@ -148,12 +173,14 @@ HOP_ID = SIEVE_D + 2 * SIEVE_PLAY      # Tube bore, which guides the cup.
 HOP_D = HOP_ID + 2 * WALL
 COLLAR_OD = HOP_ID - 2 * STENCIL_PLAY
 COLLAR_ID = COLLAR_OD - 2 * COLLAR_W    # The window under the cocoa, over the coffee cup.
-CAP_DROP = 0.5                          # Gap under the body bottom: the locked lugs hang on the groove floor.
+CAP_DROP = 0.5                          # Gap between the lid plate and the tube rim: the locked lugs hang on the groove floor.
 GROOVE_FLOOR = LOCK_Z - CAP_DROP        # Groove floor above the body underside.
 GROOVE_H = LUG_H + CAP_DROP + DETENT + 0.2  # Groove height, so the lug can lift over the bump.
-COLLAR_H = LOCK_Z + LUG_H + 2.0         # Collar height above the flange.
+COLLAR_H = SNAP_Z + SNAP_FLAT / 2 + SNAP_BEAD + 3 * LAYER  # Collar height above the flange: three layers past the bead.
 BAY_H = GROOVE_FLOOR + GROOVE_H + 2.0   # Height of the thick bayonet ring in the body.
-STENCIL_TOP = COLLAR_H - CAP_DROP       # Collar top in the use frame.
+STENCIL_TOP = COLLAR_H                  # Collar top in the use frame: the flange sits on the body rim.
+BOT_H = SNAP_Z + SNAP_FLAT / 2 + SNAP_BEAD + 2.0  # Height of the bottom band, 2 mm past the snap groove.
+EAR_IN = HOP_D / 2 + GRIP_PROUD + 1.0   # Inner face of the ear tabs, 1 mm outside the grip ribs.
 BODY_Z = STENCIL_TOP + DROP_H           # Body frame origin: the sieve underside at full press.
 BAY_ANGLES = [90.0 + 120.0 * k for k in range(3)]  # Entry slot centres.
 HUB_BOT = HOP_H - LID_PLUG              # Lid hub underside, body frame.
@@ -162,17 +189,26 @@ HUB_TOP = LID_TOP                       # The hub is flush with the lid top, ins
 HUB_LOW = HUB_BOT - HUB_DOWN            # Hub underside, body frame.
 TRAVEL = STROKE                         # Cup travel: the button lands on the lid at full press.
 SIEVE_REST = TRAVEL                     # Cup underside at rest, body frame.
-CARRIER_D = ROD_D + 2 * ROD_PRESS + 2 * 4 * LINE  # Round carrier block, with 4 lines outside the socket corners.
-CARRIER_H = 8.0                         # Carrier block height, which the rod grows out of.
-CARRIER_TOP = HUB_LOW - 0.05            # Carrier top at rest, 0.05 mm under the hub, which is the up stop.
-ROD_BOT = CARRIER_TOP - SOCKET          # Rod bottom at rest, body frame, in the carrier socket.
+CARRIER_D = ROD_D + 2 * ROD_PRESS + 2 * 4 * LINE  # Stop collar diameter, 4 lines past the rod's corners.
+COLLAR_T = 2.0                          # Stop collar thickness on the rod stem.
+CARRIER_TOP = HUB_LOW - 0.05            # Collar top at rest, 0.05 mm under the hub, which is the up stop.
+ROD_BOT = CARRIER_TOP - SOCKET          # Rack rod bottom at rest, body frame: it overlaps the stem of the cup by SOCKET.
 BTN_Z = LID_TOP + STROKE                # Button skirt bottom at rest, which lands on the lid at full press.
 CEIL_Z = BTN_Z + BTN_CAV
 ROD_TOP = CEIL_Z + SOCKET
+TOP_SOCKET = SOCKET                     # Rod depth in the part on its top end.
+if PULL_KNOB:
+    BTN_D = NECK_D                      # The pour opening starts outside the neck.
+    TOP_SOCKET = KNOB_SOCKET
+    ROD_TOP = BTN_Z + KNOB_SOCKET       # The neck underside is at BTN_Z with the knob up, and lands on the lid.
+PIN_Z = ROD_TOP - TOP_SOCKET / 2        # Pin height, body frame with the knob up: the middle of the socket.
 SPRING_REST = CEIL_Z - (LID_TOP - SEAT_DEPTH)
 SPRING_PRESSED = SPRING_REST - STROKE
 TIP_Z = LID_TOP - TONGUE_ROOT - TONGUE_L  # Tongue tip height, body frame, with the root TONGUE_ROOT under the lid top.
-RACK_Z0 = TIP_Z - ROD_BOT - 3.0         # Rack start, rod frame, so the tip is on the rack over the full stroke.
+NUB_HALF = (ROD_PLAY + TONGUE_BITE) * (RACK_PITCH / 2) / RACK_DEPTH  # Nub point above the tongue tip: its flanks match the teeth.
+TONGUE_LEVER = TONGUE_L - NUB_HALF      # Root to the nub point, where the teeth push the tongue.
+# Rack start, rod frame: a tooth valley sits under the nub point at rest, and the rack starts a pitch below it.
+RACK_Z0 = TIP_Z + NUB_HALF - 1.5 * RACK_PITCH - ROD_BOT
 RACK_TEETH = int(round((STROKE + 6.0) / RACK_PITCH))  # Whole teeth over the stroke plus 3 mm each way.
 RACK_L = RACK_TEETH * RACK_PITCH
 BED = 256.0
@@ -202,17 +238,36 @@ def coil_strain():
     return torque * (3 * a + 1.8 * b) / (a ** 2 * b ** 2) / PETG_G
 
 
-def return_budget():
-    """Return the spring force at the last tooth before rest, the force the tongue costs, and the flank angle.
+def rib_joint():
+    """Return the height, body frame, where the three carrier ribs meet past the axis, under the rod stem."""
+    return SIEVE_REST + SIEVE_T + (SIEVE_D / 2 - SKIRT_W) / math.tan(math.radians(RIB_LEAN))
 
-    The tongue is a cantilever bent by TONGUE_BITE.
-    To push its tip up a flank at angle `flank` from the rod axis costs tip_force * tan(flank + atan(mu)).
+
+def last_crest():
+    """Return the press at which the nub point passes the last tooth crest on the way back up to rest."""
+    point = TIP_Z + NUB_HALF - ROD_BOT  # The nub point in the rod frame at rest.
+    return min(p for p in (RACK_Z0 + k * RACK_PITCH - point for k in range(RACK_TEETH + 1)) if p > 1e-6)
+
+
+def tongue_bend():
+    """Return the largest bend of the tongue at the nub point and at its free end, with the rod pushed to the tongue."""
+    at_nub = TONGUE_BITE + ROD_PLAY
+    # A cantilever loaded at the nub point turns there by 3 d / (2 L), and the end below it goes on straight.
+    return at_nub, at_nub * (1 + 3 * NUB_HALF / (2 * TONGUE_LEVER))
+
+
+def return_budget():
+    """Return the spring force at the last tooth crest before rest, the force the tongue costs, and the flank angle.
+
+    The tongue is a cantilever bent by TONGUE_BITE at the nub point, TONGUE_LEVER from its root.
+    To push the nub up a flank at angle `flank` from the rod axis costs tip_force * tan(flank + atan(mu)),
+    and the tongue's side push presses the rod on its guide, which costs mu * tip_force more.
     """
-    tip_force = 3 * PETG_E * (TONGUE_W * TONGUE_T ** 3 / 12) * TONGUE_BITE / TONGUE_L ** 3
+    tip_force = 3 * PETG_E * (TONGUE_W * TONGUE_T ** 3 / 12) * TONGUE_BITE / TONGUE_LEVER ** 3
     flank = math.atan(RACK_DEPTH / (RACK_PITCH / 2))
-    climb = tip_force * math.tan(flank + math.atan(TOOTH_MU))
+    climb = tip_force * (math.tan(flank + math.atan(TOOTH_MU)) + TOOTH_MU)
     # The spring also lifts the basket and the cocoa on it.
-    have = spring_rate() * (PRELOAD + RACK_PITCH) - SIEVE_LOAD if PRINT_SPRING else float("nan")
+    have = spring_rate() * (PRELOAD + last_crest()) - SIEVE_LOAD if PRINT_SPRING else float("nan")
     return have, climb, math.degrees(flank)
 
 
@@ -227,46 +282,74 @@ def check_design():
     assert GROOVE_FLOOR >= 1.5, "too little body wall under the bayonet grooves"
     assert BAY_WALL - LUG_D - 0.2 >= 2 * LINE, "the body wall behind the grooves is thinner than two lines"
     assert HOP_D / 2 + GRIP_PROUD <= HOP_ID / 2 + BAY_WALL, "the grip ribs stick out past the bayonet band they stand on"
-    if EAR_L > 0:
-        assert HOP_D / 2 + EAR_L > HOP_ID / 2 + BAY_WALL + 4, "the ears end under the bayonet band: lengthen EAR_L"
+    if EAR_L > 0 and EAR_H > 0:
+        assert HOP_D / 2 + EAR_L > EAR_IN + 4, "the ear tabs are under 4 mm deep: lengthen EAR_L"
+    bite = COLLAR_OD / 2 + SNAP_BEAD - HOP_ID / 2
+    assert 0.2 <= bite <= 0.5, f"the snap beads bite {bite:.2f} mm into the body groove: 0.2 to 0.5 holds and still comes off"
+    assert BOT_WALL - SNAP_BEAD >= 3 * LINE, "the body wall behind the snap groove is thinner than three lines"
+    assert BOT_WALL - (KEY_D - STENCIL_PLAY + 0.25) >= 2 * LINE, "the body wall behind the key slot is thinner than two lines"
+    assert SNAP_Z + SNAP_FLAT / 2 + SNAP_BEAD < COLLAR_H, "the snap bead reaches past the collar top"
+    assert KEY_H <= GUIDE_H + 0.01, "the key stands higher than the guide ring it leans on"
+    assert KEY_H + 0.25 < SNAP_Z - SNAP_FLAT / 2 - SNAP_BEAD - 0.5, "the key slot reaches the snap groove"
+    tab_strain = 1.5 * bite * COLLAR_W / SNAP_Z ** 2  # A cantilever from the flange to the bead: 3 d t / (2 L^2).
+    assert tab_strain < 0.012, f"a snap tab strains {tab_strain * 100:.1f}% going in: thin COLLAR_W or lower SNAP_BEAD"
     assert TWIST > LUG_A + 4, "the twist is too short to move the lug past the entry slot"
     assert DROP_H >= 8, "the drop chamber is too low for an even cloud"
-    assert SPRING_ID > ROD_D + 1, "the spring does not clear the rod's diagonal"
-    assert SPRING_OD + 0.5 <= BTN_CAV_D and SPRING_OD + 0.5 <= SEAT_D, "the spring does not fit"
-    assert SPRING_REST < SPRING_L, "no spring preload: shorten BTN_CAV or use a longer spring"
-    assert SPRING_PRESSED > SPRING_SOLID + 0.5, "the spring goes solid before the button lands"
-    assert ROD_TOP - BTN_Z + BTN_TOP - SOCKET > 0
-    assert BTN_CAV_D > ROD_D + 2, "the rod's diagonal does not fit the button cavity"
-    assert BTN_CAV > 3, "the spring is too short for this stroke"
-    assert SEAT_D < HOP_D - 6, "the spring seat is wider than the lid"
-    assert SPRING_ID > HUB_D + 1, "the hub does not fit inside the spring"
-    if PRINT_SPRING:
-        assert (TS_OD - TS_ID) / 2 >= 4 * LINE and TS_COIL >= 6 * LAYER - 0.01, "the spring coils are too thin to print"
-        assert TS_SLOT >= 5 * LAYER, "the slots are so low that a sagging ceiling closes them"
-        # Each layer, the slot ceiling moves on round the tube: that strip prints over air.
-        assert LAYER * math.pi * TS_OD / TS_PITCH <= 1.4, "the slot ceilings overhang too far per layer: add a start or raise the coils"
-        assert coil_strain() < 0.02, f"the coils twist {coil_strain() * 100:.1f}% at full press: add turns or lower the coils"
-        have, climb, flank = return_budget()
-        assert spring_rate() * PRELOAD > 1.5 * SIEVE_LOAD, "the spring cannot hold the full basket up at rest: raise PRELOAD"
-        assert have >= 1.3 * climb, (f"the spring has {have:.1f} N at the last tooth but the tongue needs {climb:.1f} N to climb "
-                                     f"a {flank:.0f} degree flank: raise PRELOAD or RACK_PITCH, or lower TONGUE_BITE")
+    if PULL_KNOB:
+        sock = (ROD_SQ + 2 * KNOB_FIT) * math.sqrt(2)
+        assert NECK_D >= sock + 2 * 4 * LINE, "the neck wall outside the socket corners is thinner than four lines"
+        assert KNOB_D >= NECK_D + 12, "the knob lip is under 6 mm a side: too little to pull on"
+        assert NECK_H >= 12, "under 12 mm of finger room under the knob head"
+        assert KNOB_SOCKET <= NECK_H + KNOB_HEAD - 3, "the socket comes within 3 mm of the knob top"
+        assert PIN_D / 2 + 1.5 <= KNOB_SOCKET / 2 <= NECK_H - PIN_D / 2 - 1.5, "the pin hole is not inside the neck"
+        assert ROD_SQ - PIN_D >= 4 * LINE, "the rod beside the pin hole is thinner than two lines a side"
+        teeth = STROKE / RACK_PITCH
+        assert abs(teeth - round(teeth)) < 0.01, ("the stroke is not a whole number of teeth, so the tongue would rest bent on a "
+                                                  "flank with the knob down: make STROKE a multiple of RACK_PITCH")
+        assert NECK_D / 2 + 1 < HOP_ID / 2 - LID_FIT - 4 * LINE - 6, "the neck leaves under 5 mm of pour opening"
+    else:
+        assert SPRING_ID > ROD_D + 1, "the spring does not clear the rod's diagonal"
+        assert SPRING_OD + 0.5 <= BTN_CAV_D and SPRING_OD + 0.5 <= SEAT_D, "the spring does not fit"
+        assert SPRING_REST < SPRING_L, "no spring preload: shorten BTN_CAV or use a longer spring"
+        assert SPRING_PRESSED > SPRING_SOLID + 0.5, "the spring goes solid before the button lands"
+        assert ROD_TOP - BTN_Z + BTN_TOP - SOCKET > 0
+        assert BTN_CAV_D > ROD_D + 2, "the rod's diagonal does not fit the button cavity"
+        assert BTN_CAV > 3, "the spring is too short for this stroke"
+        assert SEAT_D < HOP_D - 6, "the spring seat is wider than the lid"
+        assert SPRING_ID > HUB_D + 1, "the hub does not fit inside the spring"
+        if PRINT_SPRING:
+            assert (TS_OD - TS_ID) / 2 >= 4 * LINE and TS_COIL >= 6 * LAYER - 0.01, "the spring coils are too thin to print"
+            assert TS_SLOT >= 5 * LAYER, "the slots are so low that a sagging ceiling closes them"
+            # Each layer, the slot ceiling moves on round the tube: that strip prints over air.
+            assert LAYER * math.pi * TS_OD / TS_PITCH <= 1.4, "the slot ceilings overhang too far per layer: add a start or raise the coils"
+            assert coil_strain() < 0.02, f"the coils twist {coil_strain() * 100:.1f}% at full press: add turns or lower the coils"
+            have, climb, flank = return_budget()
+            assert spring_rate() * PRELOAD > 1.5 * SIEVE_LOAD, "the spring cannot hold the full basket up at rest: raise PRELOAD"
+            assert have >= 1.3 * climb, (f"the spring has {have:.1f} N at the last tooth but the tongue needs {climb:.1f} N to climb "
+                                         f"a {flank:.0f} degree flank: raise PRELOAD or RACK_PITCH, or lower TONGUE_BITE")
     # The rack and the tongue.
     assert TONGUE_BITE < RACK_DEPTH, "the tongue bites deeper than the teeth"
     assert TONGUE_L >= 6, "a tongue under 6 mm is too stiff to flex"
     assert TONGUE_T >= 2 * LINE - 0.01, "the tongue is thinner than two lines"
-    strain = 1.5 * TONGUE_BITE * TONGUE_T / TONGUE_L ** 2  # Cantilever tip bend: the maximum strain is 3 d t / (2 L^2).
+    at_nub, at_end = tongue_bend()
+    strain = 1.5 * at_nub * TONGUE_T / TONGUE_LEVER ** 2  # Cantilever bend: the maximum strain is 3 d t / (2 L^2).
     assert strain < 0.02, f"the tongue would strain {strain * 100:.1f}% per tooth: lengthen TONGUE_L or thin it"
+    assert TONGUE_FLEX >= at_end + 0.3, (f"the tongue end swings {at_end:.2f} mm with the rod pushed to it, but its pocket "
+                                         f"has {TONGUE_FLEX:.2f} mm: raise TONGUE_FLEX (and HUB_D) or lower TONGUE_BITE")
     pocket_x = ROD_SQ / 2 + ROD_PLAY + TONGUE_T + TONGUE_FLEX
     pocket_y = TONGUE_W / 2 + 0.6
     hub_x_at_pocket_corner = math.sqrt(max((HUB_D / 2) ** 2 - pocket_y ** 2, 0.0))
     assert hub_x_at_pocket_corner - pocket_x >= 2 * LINE, "the hub wall outside the tongue's pocket is thinner than two lines: raise HUB_D"
     assert TONGUE_L + TONGUE_ROOT + 1 <= LID_TOP - HUB_LOW, "the tongue is longer than the hub: raise HUB_DOWN"
     assert TIP_Z > CARRIER_TOP + RACK_PITCH, "the tongue tip at rest is too close to the carrier block"
-    assert RACK_Z0 + RACK_L < ROD_TOP - ROD_BOT - SOCKET - 1, "the rack runs into the button socket"
+    assert RACK_Z0 + RACK_L < ROD_TOP - ROD_BOT - TOP_SOCKET - 1, "the rack runs into the socket of the knob or button"
     # The cup and its stops.
     assert TRAVEL > 2 * RACK_PITCH, "the cup travels less than two teeth"
     assert SKIRT_W >= 2 * LINE - 0.01, "the basket wall is thinner than two lines"
-    assert CARRIER_TOP - CARRIER_H - CARRIER_D > SIEVE_REST + SIEVE_T + SKIRT_H, "the carrier is too low for its ribs"
+    assert RIB_LEAN <= 45, "the carrier ribs lean more than 45 degrees and would need supports"
+    assert rib_joint() + ROD_D / 2 + 2 < CARRIER_TOP - COLLAR_T - CARRIER_D / 2, (
+        "the ribs meet too close under the stop collar: raise HOP_H or RIB_LEAN, or shorten STROKE")
+    assert CARRIER_D < HUB_D - 1, "the stop collar is as wide as the lid hub it lands under"
     assert SIEVE_REST + SIEVE_T + SKIRT_H < HUB_BOT - 2, "the cup rim reaches the lid plug at rest"
 
 
@@ -280,9 +363,10 @@ def rect(w, d, h, cx=0.0, cy=0.0, z=0.0):
 
 # A disk cache of built parts in the native smlibpy format.
 # A change to one setting rebuilds only the parts that use it.
-# The key is the source of the builder plus the values of the settings it names.
+# The key is the source of this script plus the values of the settings the part names.
 CACHE_DIR = __import__("pathlib").Path(__file__).resolve().parent / ".cache"
 USE_CACHE = True
+SCRIPT_HASH = __import__("hashlib").sha256(__import__("pathlib").Path(__file__).read_bytes()).hexdigest()
 KEYS = {}
 
 
@@ -291,7 +375,8 @@ def part_key(name, deps, builder, args=()):
     import inspect
     import json
     g = globals()
-    payload = json.dumps([name, inspect.getsource(builder), [g[d] for d in deps], list(args), NOZZLE, LINE, LAYER],
+    # The source of the whole script is in the key, because a builder calls helpers that its own source does not show.
+    payload = json.dumps([name, SCRIPT_HASH, [g[d] for d in deps], list(args), NOZZLE, LINE, LAYER],
                          sort_keys=True, default=str)
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
@@ -481,33 +566,59 @@ def stencil(name=None):
 
 
 def stencil_build(name):
-    """Return the stencil, locked: a grip flange with the cut-out shape, a collar and three bayonet lugs.
+    """Return the stencil, snapped in: a grip flange with the cut-out shape, and a low collar with two tall snap tabs and a key.
 
     The flange is as wide as the tube, with notches round its edge and two ears with lips for the fingers.
-    The lugs stand 1 mm out of the collar, so their undersides print as short overhangs.
+    Slots free a tab of the collar above each ear. The bead on it clicks into the groove of the body bore.
+    The key at +Y fits a slot in the body rim, so the shape points one way only.
     """
     st = cyl(HOP_D, STENCIL_T, -STENCIL_T)
     for k in range(18):
         a = 2 * math.pi * (k + 0.5) / 18
         st -= cyl(2.0, STENCIL_T + 2, -STENCIL_T - 1).translate(HOP_D / 2 * math.cos(a), HOP_D / 2 * math.sin(a), 0)
     if EAR_L > 0:
-        # Two ears at +X and -X. Outside the bayonet band each ear is a solid tab EAR_H high for the fingers.
+        # Two ears at +X and -X, as thin as the flange. With EAR_H, each gets a solid lip outside the body and its grip ribs.
         # The outer corners are rounded with 7 mm, so a wide ear ends in a straight lip.
-        tip, rc = HOP_D / 2 + EAR_L, min(7.0, EAR_W / 2)
+        tip, rc = HOP_D / 2 + EAR_L, min(7.0, EAR_W / 2, EAR_L - 1.0)
         for a in (0, 180):
-            h = STENCIL_T + CAP_DROP + EAR_H
+            h = STENCIL_T + EAR_H
             ear = rect(tip - rc - HOP_D / 2 + 2, EAR_W, h, (HOP_D / 2 - 2 + tip - rc) / 2, 0, -STENCIL_T)
             if EAR_W > 2 * rc:
                 ear += rect(rc, EAR_W - 2 * rc, h, tip - rc / 2, 0, -STENCIL_T)
             for y in (-1, 1):
                 ear += cyl(2 * rc, h, -STENCIL_T).translate(tip - rc, y * (EAR_W / 2 - rc), 0)
-            # Under the band the ear stays as thin as the flange, with 1 mm of room to the band.
+            # Under the body the ear stays as thin as the flange, with 1 mm of room to the grip ribs.
             # A flat inner face keeps the tab corners square.
-            ear -= rect(2 * (HOP_ID / 2 + BAY_WALL + 1.0), EAR_W + 2, h + 2, 0, 0, 0.0)
+            if EAR_H > 0:
+                ear -= rect(2 * EAR_IN, EAR_W + 2, h + 2, 0, 0, 0.0)
             st += ear.rotate(Z, a)
-    st += cyl(COLLAR_OD, COLLAR_H + 0.01, -0.01) - cyl(COLLAR_ID, COLLAR_H + 2, -1)
+    # The collar is a low guide ring. Only at the two tabs does it go up to the bead.
+    ring = cyl(COLLAR_OD, COLLAR_H + 0.01, -0.01) - cyl(COLLAR_ID, COLLAR_H + 2, -1)
+    low = min(GUIDE_H, COLLAR_H)
+    st += ring & cyl(COLLAR_OD + 2, low + 1, -1)
+    for a in (0, 180):
+        st += (ring & rect(8, SNAP_TAB_W + SNAP_SLOT, COLLAR_H + 2, COLLAR_OD / 2 - 2, 0, -1)).rotate(Z, a)
+    if SNAP_ROOT > 0:
+        ci = COLLAR_ID / 2
+        st += Polygon((ci - SNAP_ROOT, -0.01), (ci + 0.1, -0.01), (ci + 0.1, SNAP_ROOT)).on(Plane.XZ).revolve(Z)
     st -= stencil_cut(name).translate(0, 0, -STENCIL_T - 1).extrude(STENCIL_T + 2)
-    return st.translate(0, 0, -CAP_DROP) + bayonet_lugs(COLLAR_OD / 2)
+    rc = COLLAR_OD / 2
+    # The bead: a ring with 45 degree flanks, kept only on the two tabs.
+    zc, b, f = SNAP_Z, SNAP_BEAD, SNAP_FLAT
+    bead = Polygon((rc - 0.2, zc - f / 2 - b - 0.2), (rc + b, zc - f / 2), (rc + b, zc + f / 2),
+                   (rc - 0.2, zc + f / 2 + b + 0.2)).on(Plane.XZ).revolve(Z)
+    half = math.degrees((SNAP_TAB_W / 2 - 0.3) / rc)
+    slot_z = 4 * LAYER + SNAP_SLOT / 2  # The slots stop four layers above the flange, with a round end.
+    for a in (0, 180):
+        st += (bead & sector(rc - 1, rc + b + 1, a - half, a + half, 2 * b + f + 1, zc - b - f / 2 - 0.5))
+        for y in (-1, 1):
+            cy = y * (SNAP_TAB_W + SNAP_SLOT) / 2
+            slot = rect(COLLAR_W + 3, SNAP_SLOT, COLLAR_H, rc - COLLAR_W / 2, cy, slot_z)
+            slot += Cylinder(SNAP_SLOT / 2, COLLAR_W + 3).rotate(Y, 90).translate(rc - COLLAR_W / 2, cy, slot_z)
+            st -= slot.rotate(Z, a)
+    # The key at +Y: a block on the collar, from the flange up.
+    st += rect(KEY_W, KEY_D + 0.3, KEY_H + 0.01, 0, rc + KEY_D / 2 - 0.15, -0.01)
+    return st
 
 
 def sieve_holes(r_max):
@@ -527,7 +638,7 @@ def holed_disc(d, pts):
 SHELL_DEPS = ["HOP_D", "HOP_ID", "HOP_H", "WALL", "GRIP_RIBS", "GRIP_D", "GRIP_PROUD", "CAP_DROP",
               "BAY_WALL", "BAY_H", "GROOVE_FLOOR", "GROOVE_H", "LUG_D", "LUG_A", "TWIST", "DETENT", "BAY_ANGLES", "BODY_Z"]
 SIEVE_DEPS = ["SIEVE_D", "SIEVE_T", "SIEVE_HOLE", "SIEVE_PITCH", "SKIRT_H", "SKIRT_W", "RIB_W", "RIB_D",
-              "CARRIER_D", "CARRIER_H", "CARRIER_TOP", "SIEVE_REST", "SOCKET", "ROD_SQ", "ROD_PRESS"]
+              "CARRIER_D", "COLLAR_T", "CARRIER_TOP", "RIB_LEAN", "ROD_D", "SIEVE_REST", "SOCKET", "ROD_SQ", "ROD_PRESS"]
 
 
 def bayonet_grooves():
@@ -565,33 +676,40 @@ def top_frame(shape, zt):
 
 
 def shell_build():
-    """Return the body in the use frame: the tube, a bayonet band at each end and the grip ribs.
+    """Return the body in the use frame: the tube, a band at each end and the grip ribs.
 
-    The bands are thicker than the tube for the grooves, and 45 degree faces join them to the tube.
-    The top band holds the lid the same way as the bottom band holds the stencil.
-    The tube rim is CAP_DROP under the lid plate, so the lid lugs can lift over the click bumps.
+    The top band is thick, for the bayonet grooves of the lid. The tube rim is CAP_DROP under the lid plate,
+    so the lid lugs can lift over the click bumps.
+    The bottom band is only a little thicker than the tube: its bore has the groove that the stencil's snap tabs click
+    into, and a slot in the rim for the stencil's key. 45 degree faces join the bands to the tube.
     """
     zt = BODY_Z + HOP_H - CAP_DROP
     ri, ro, rb = HOP_ID / 2, HOP_D / 2, HOP_ID / 2 + BAY_WALL
+    rs = ri + BOT_WALL
     b = cyl(HOP_D, zt)
-    b += Polygon((ro - 0.5, 0), (rb, 0), (rb, BAY_H), (ro - 0.5, BAY_H + rb - ro + 0.5)).on(Plane.XZ).revolve(Z)
+    b += Polygon((ro - 0.5, 0), (rs, 0), (rs, BOT_H), (ro - 0.5, BOT_H + rs - ro + 0.5)).on(Plane.XZ).revolve(Z)
     b += Polygon((ro - 0.5, zt), (rb, zt), (rb, zt - BAY_H), (ro - 0.5, zt - BAY_H - rb + ro - 0.5)).on(Plane.XZ).revolve(Z)
     if GRIP_RIBS > 0:
-        # Round vertical rods half sunk into the tube wall. They stand on the bayonet band, which is wider,
-        # so their bottoms do not print in the air.
+        # Round vertical rods half sunk into the tube wall. They start on the bed, at the body rim,
+        # and end under the top band, which is wider.
         rc = ro - GRIP_D / 2 + GRIP_PROUD
-        z0, z1 = BAY_H - 0.01, zt - BAY_H + 0.01
+        z0, z1 = 0.0, zt - BAY_H + 0.01
         for k in range(GRIP_RIBS):
             a = 2 * math.pi * (k + 0.5) / GRIP_RIBS
             b += cyl(GRIP_D, z1 - z0, z0).translate(rc * math.cos(a), rc * math.sin(a), 0)
     b -= cyl(HOP_ID, zt + 2, -1)  # The bore, open at both ends: the cocoa cup slides in it.
-    # Each L groove: an entry slot in from the rim, then a leg along the twist.
-    grooves = bayonet_grooves()
-    b -= grooves
-    b -= top_frame(grooves, zt)
+    # The lid's L grooves at the top: an entry slot in from the rim, then a leg along the twist.
+    b -= top_frame(bayonet_grooves(), zt)
     if DETENT > 0:
-        bumps = bayonet_bumps()
-        b += bumps + top_frame(bumps, zt)
+        b += top_frame(bayonet_bumps(), zt)
+    # The snap groove in the bottom of the bore: 45 degree flanks, and a flat a little longer than the bead's.
+    zc, g, f = SNAP_Z, SNAP_BEAD, SNAP_FLAT + 0.28
+    b -= Polygon((ri - 0.2, zc - f / 2 - g - 0.2), (ri + g, zc - f / 2), (ri + g, zc + f / 2),
+                 (ri - 0.2, zc + f / 2 + g + 0.2)).on(Plane.XZ).revolve(Z)
+    # A lead-in chamfer at the rim, which bends the tabs in as the stencil goes up.
+    b -= Polygon((ri - 0.2, -0.2), (ri + 0.6, -0.2), (ri - 0.2, 0.6)).on(Plane.XZ).revolve(Z)
+    # The key slot at +Y, in from the rim, with 0.25 mm of room round the key.
+    b -= rect(KEY_W + 0.5, 4.0, KEY_H + 0.25 + 1, 0, COLLAR_OD / 2 + KEY_D + 0.25 - 2.0, -1)
     return b
 
 
@@ -609,32 +727,39 @@ def sieve_build(holes=True):
     """Return the sieve basket on z = 0, at rest height in its own frame.
 
     The basket is a holed floor with a tall wall, so it holds the cocoa.
-    Three ribs go from the wall up and in to a block with a square socket for the rod.
-    The ribs stand 30 degrees from vertical, and a steep cone holds the block, so it prints with no supports.
+    Three ribs go from the wall up and in, and meet under the rod stem, so no block of plastic carries the rod.
+    The ribs lean RIB_LEAN from vertical, and a collar on the stem is the stop under the lid hub. It prints with no supports.
     """
     r_out = SIEVE_D / 2
     r_in = r_out - SKIRT_W
     top = CARRIER_TOP - SIEVE_REST
-    blk_bot = top - CARRIER_H
     pts = sieve_holes(r_in) if holes else []
     s = holed_disc(SIEVE_D, pts)
     s += cyl(SIEVE_D, SKIRT_H + 0.1, SIEVE_T - 0.1) - cyl(2 * r_in, SKIRT_H + 2, SIEVE_T - 1)
-    # The round block, and a steep cone of the same diameter under it.
-    cr = CARRIER_D / 2
-    s += cyl(CARRIER_D, top - blk_bot, blk_bot)
-    s += Polygon((0, blk_bot - 1.5 * cr), (cr, blk_bot), (cr, blk_bot + 0.5), (0, blk_bot + 0.5)).on(Plane.XZ).revolve(Z)
-    w = RIB_D + 0.5
-    rib = Polygon((r_in - RIB_D, SIEVE_T - 0.1), (r_in + 0.5, SIEVE_T - 0.1), (w - RIB_D, blk_bot + 1.0),
-                  (-RIB_D, blk_bot + 1.0))
+    # The three ribs meet past the axis at the joint, and each layer of a rib rests on the one under it.
+    joint = rib_joint() - SIEVE_REST
+    # Each rib ends half a rib width past the axis with a blunt face, not a feather edge.
+    tail = RIB_W / 2
+    rib = Polygon((r_in - RIB_D, SIEVE_T - 0.1), (r_in + 0.5, SIEVE_T - 0.1), (0.5, joint), (-tail, joint),
+                  (-tail, joint - (RIB_D - tail) / math.tan(math.radians(RIB_LEAN))))
     rib = rib.on(Plane.XZ.offset(-RIB_W / 2)).extrude(RIB_W)
     for k in range(3):
         s += rib.rotate(Z, 90 + 120 * k)
-    sq = ROD_SQ + 2 * ROD_PRESS
-    s -= rect(sq, sq, SOCKET + 1, 0, 0, top - SOCKET)
+    # A 45 degree cone grows from the joint, where the ribs cover a disc as wide as a rib, out to the rod's corners.
+    r0, r1 = RIB_W / 2, ROD_D / 2
+    cone = Polygon((0, joint - 0.3), (r0, joint - 0.3), (r1, joint - 0.3 + r1 - r0), (0, joint - 0.3 + r1 - r0)).on(Plane.XZ).revolve(Z)
+    s += cone & rect(ROD_SQ, ROD_SQ, r1 - r0 + 2, 0, 0, joint - 1.3)  # Cut to the rod's square, so no ledge stands out past the stem.
+    # The rod stem goes on up from the cone to the stop collar, where the rack rod takes over.
+    stem_z = joint - 0.3 + r1 - r0 - 0.2
+    s += rect(ROD_SQ, ROD_SQ, top - stem_z, 0, 0, stem_z)
+    # The stop collar lands under the lid hub at the top of the travel, with a 45 degree cone under it.
+    cr = CARRIER_D / 2
+    s += Polygon((0, top - COLLAR_T - cr), (cr, top - COLLAR_T), (cr, top), (0, top)).on(Plane.XZ).revolve(Z)
     return s
 
 
-CUP_DEPS = SIEVE_DEPS + ["RACK_PITCH", "RACK_DEPTH", "RACK_Z0", "RACK_TEETH", "ROD_TOP", "ROD_BOT", "BODY_Z"]
+CUP_DEPS = SIEVE_DEPS + ["RACK_PITCH", "RACK_DEPTH", "RACK_Z0", "RACK_TEETH", "ROD_TOP", "ROD_BOT", "BODY_Z", "PULL_KNOB", "PIN_D",
+                         "PIN_Z"]
 
 
 def cup_build():
@@ -664,7 +789,7 @@ def tongue_solid():
     """
     x_body = ROD_SQ / 2 + ROD_PLAY
     reach = ROD_PLAY + TONGUE_BITE
-    half = reach * (RACK_PITCH / 2) / RACK_DEPTH  # The nub flanks have the slope of the tooth flanks, so the nub sits in a valley.
+    half = NUB_HALF  # The nub flanks have the slope of the tooth flanks, so the nub sits in a valley.
     finger = rect(TONGUE_T, TONGUE_W, TONGUE_L + 0.5, x_body + TONGUE_T / 2, 0, TIP_Z)
     nub = Polygon((x_body + 0.01, TIP_Z), (x_body - reach, TIP_Z + half), (x_body + 0.01, TIP_Z + 2 * half))
     # A gusset on the flex side rounds the root, so the bend does not start at a sharp corner.
@@ -682,7 +807,8 @@ def lid(with_tongue=True):
     plug = cyl(plug_od, LID_PLUG, HUB_BOT) - cyl(plug_od - 2 * 4 * LINE, LID_PLUG + 2, HUB_BOT - 1)
     hub = cyl(HUB_D, HUB_TOP - HUB_LOW, HUB_LOW)
     l = plate + plug + hub + top_frame(bayonet_lugs(plug_od / 2), HOP_H - CAP_DROP)
-    l -= cyl(SEAT_D, SEAT_DEPTH + 1, LID_TOP - SEAT_DEPTH) - cyl(HUB_D, SEAT_DEPTH + 3, LID_TOP - SEAT_DEPTH - 1)
+    if not PULL_KNOB:  # The spring seat. With the knob the lid top is flat, and the knob lands on it.
+        l -= cyl(SEAT_D, SEAT_DEPTH + 1, LID_TOP - SEAT_DEPTH) - cyl(HUB_D, SEAT_DEPTH + 3, LID_TOP - SEAT_DEPTH - 1)
     sq = ROD_SQ + 2 * ROD_PLAY
     l -= rect(sq, sq, HUB_TOP - HUB_LOW + 2, 0, 0, HUB_LOW - 1)
     # The pocket the tongue swings in goes from the guide hole out through the tongue and its flex room.
@@ -690,12 +816,12 @@ def lid(with_tongue=True):
     x_in, x_out = ROD_SQ / 2 + ROD_PLAY - 0.01, ROD_SQ / 2 + ROD_PLAY + TONGUE_T + TONGUE_FLEX
     l -= rect(x_out - x_in, TONGUE_W + 1.2, TONGUE_L + 1.0, (x_in + x_out) / 2, 0, TIP_Z - 1.0)
     if POUR_ANGLE > 0:
-        # The pour opening: an arc on the -X side, between the button and the plug.
-        r0, r1 = BTN_D / 2 + 1.0, HOP_ID / 2 - LID_FIT - 4 * LINE - 1.0
+        # The pour opening: an arc on the -X side, between the knob neck or the button and the plug.
+        r0, r1 = max(BTN_D, HUB_D) / 2 + 1.0, HOP_ID / 2 - LID_FIT - 4 * LINE - 1.0
         l -= sector(r0, r1, 180 - POUR_ANGLE / 2, 180 + POUR_ANGLE / 2, LID_T + 2, HOP_H - 1)
     if with_tongue:
         l += tongue_solid()
-    if LID_R > 0:
+    if LID_R > 0 and not PULL_KNOB:  # The hub top stands in the spring seat; with the knob it is flush.
         l = rounded(l, smallest_circles(l, LID_TOP, LID_TOP), LID_R, "lid")
     # Grip notches round the plate edge, cut after the round so it does not pick their small arcs.
     for k in range(18):
@@ -708,6 +834,8 @@ def rod(press=0.0):
     """Return the square rod, straight, with the rack on its +X face. Its bottom goes into the basket carrier."""
     r = rect(ROD_SQ, ROD_SQ, ROD_TOP - ROD_BOT)
     r -= Polygon(rack_profile()).on(Plane.XZ.offset(-(ROD_SQ / 2 + 1))).extrude(ROD_SQ + 2)
+    if PULL_KNOB:  # The cross hole for the pin, along Y, so it does not cut the rack face.
+        r -= Cylinder(PIN_D / 2, ROD_SQ + 2).rotate(X, 90).translate(0, 0, PIN_Z - ROD_BOT)
     return r.translate(0, 0, BODY_Z + ROD_BOT - press)
 
 
@@ -719,6 +847,24 @@ def button(press=0.0):
     b = b.fillet([e for e in b.edges() if e.geom_type == "circle" and abs(e.center().z - top) < 0.01], 2.0)
     b -= Sphere(30).translate(0, 0, top + 30 - 1.0)  # A shallow finger dimple.
     return b.translate(0, 0, BODY_Z + BTN_Z - press)
+
+
+def knob(press=0.0):
+    """Return the push-pull knob: a slim neck that lands on the lid hub, and a flat disc with a lip for the fingers.
+
+    The rod goes KNOB_SOCKET into the neck, and a piece of filament through the cross hole pins it, so a pull cannot slip it off.
+    It prints upside down, on the head.
+    """
+    top = NECK_H + KNOB_HEAD
+    k = cyl(NECK_D, NECK_H + 0.01) + cyl(KNOB_D, KNOB_HEAD, NECK_H)
+    circles = [e for e in k.edges() if e.geom_type == "circle"]
+    # A round under the lip and where the neck meets the head, and a chamfer on the top edge, which is on the bed.
+    k = k.fillet([e for e in circles if abs(e.center().z - NECK_H) < 0.02], min(1.5, KNOB_HEAD / 2 - 0.1))
+    k = k.chamfer([e for e in k.edges() if e.geom_type == "circle" and abs(e.center().z - top) < 0.01], min(0.8, KNOB_HEAD / 4))
+    sq = ROD_SQ + 2 * KNOB_FIT
+    k -= rect(sq, sq, KNOB_SOCKET + 0.5, 0, 0, -0.5)
+    k -= Cylinder(PIN_D / 2, NECK_D + 2).rotate(X, 90).translate(0, 0, KNOB_SOCKET / 2)
+    return k.translate(0, 0, BODY_Z + BTN_Z - press)
 
 
 def tube_spring(length=None):
@@ -759,7 +905,11 @@ def parts(press=0.0):
         if name not in FIXED:
             FIXED[name] = fn()
     ps = {"stencil": FIXED["stencil"], "body": FIXED["body"], "lid": FIXED["lid"],
-          "cup": cup(press), "button": button(press)}
+          "cup": cup(press)}
+    if PULL_KNOB:
+        ps["knob"] = knob(press)
+        return ps
+    ps["button"] = button(press)
     if PRINT_SPRING:
         ps["spring"] = spring(press)
     return ps
@@ -781,17 +931,10 @@ def drawing_shapes():
     return list(ps.values())
 
 
-def section_shapes():
-    """Return the parts by name for the Section view of the configurator, with a cup with no holes."""
-    ps = parts()
-    ps["cup"] = cup_plain()
-    return ps
-
-
 def device():
     """Return the cup, and the bought spring when there is one, for the ghost view."""
-    cup = (cyl(CUP_D, CUP_H, -CUP_H) - cyl(CUP_D - 6, CUP_H, -CUP_H + 4)).translate(0, 0, -STENCIL_T - CAP_DROP - 3.0)
-    if PRINT_SPRING:
+    cup = (cyl(CUP_D, CUP_H, -CUP_H) - cyl(CUP_D - 6, CUP_H, -CUP_H + 4)).translate(0, 0, -STENCIL_T - 3.0)
+    if PRINT_SPRING or PULL_KNOB:
         return cup
     z = BODY_Z + LID_TOP - SEAT_DEPTH
     return cup + (cyl(SPRING_OD, SPRING_REST, z) - cyl(SPRING_OD - 1.6, SPRING_REST + 2, z - 1))
@@ -800,15 +943,17 @@ def device():
 def features():
     zb = BODY_Z
     f = {
-        "Stencil shape": {"at": (0, 0, -STENCIL_T - CAP_DROP - 0.5), "normal": (0, 0, -1), "params": ["STENCIL", "SHAPE_W"]},
-        "Stencil flange": {"at": (HOP_D / 2 - 1.5, 0, -STENCIL_T - CAP_DROP - 0.5), "normal": (0, 0, -1),
+        "Stencil shape": {"at": (0, 0, -STENCIL_T - 0.5), "normal": (0, 0, -1), "params": ["STENCIL", "SHAPE_W"]},
+        "Stencil flange": {"at": (HOP_D / 2 - 1.5, 0, -STENCIL_T - 0.5), "normal": (0, 0, -1),
                            "params": ["STENCIL_T", "STENCIL_PLAY", "COLLAR_W"]},
-        "Bayonet": {"at": (HOP_ID / 2 + BAY_WALL + 0.5, 0, BAY_H / 2), "normal": (1, 0, 0),
+        "Snap fit": {"at": (HOP_ID / 2 + BOT_WALL + 0.5, 0, SNAP_Z), "normal": (1, 0, 0),
+                     "params": ["SNAP_BEAD", "SNAP_TAB_W", "BOT_WALL", "KEY_W"]},
+        "Bayonet": {"at": (HOP_ID / 2 + BAY_WALL + 0.5, 0, zb + HOP_H - CAP_DROP - BAY_H / 2), "normal": (1, 0, 0),
                     "params": ["LUG_H", "LUG_D", "LUG_A", "LOCK_Z", "TWIST", "BAY_WALL", "DETENT"]},
         "Drop chamber": {"at": (HOP_D / 2 + 0.5, 0, zb - DROP_H / 2), "normal": (1, 0, 0), "params": ["DROP_H"]},
         "Body tube": {"at": (HOP_D / 2 + 0.5, 0, zb + HOP_H / 2), "normal": (1, 0, 0),
                       "params": ["HOP_H", "WALL", "SIEVE_PLAY", "GRIP_RIBS"]},
-        "Pour opening": {"at": (-(BTN_D / 2 + HOP_ID / 2) / 2, 0, zb + LID_TOP + 0.5), "normal": (0, 0, 1),
+        "Pour opening": {"at": (-(max(BTN_D, HUB_D) / 2 + HOP_ID / 2) / 2, 0, zb + LID_TOP + 0.5), "normal": (0, 0, 1),
                          "params": ["POUR_ANGLE"]},
         "Lid": {"at": (HOP_D / 2 - 4, 0, zb + LID_TOP + 0.5), "normal": (0, 0, 1),
                 "params": ["LID_T", "LID_PLUG", "LID_FIT", "HUB_D", "HUB_DOWN"]},
@@ -825,18 +970,23 @@ def features():
         "Spring": {"at": (SPRING_OD / 2 + 0.5, 0, zb + LID_TOP + STROKE / 2), "normal": (1, 0, 0),
                    "params": ["PRINT_SPRING", "PRELOAD", "TS_TURNS", "TS_COIL", "TS_SLOT"]},
     }
+    if PULL_KNOB:
+        del f["Button"], f["Spring"]
+        f["Knob"] = {"at": (0, 0, zb + BTN_Z + NECK_H + KNOB_HEAD + 0.5), "normal": (0, 0, 1),
+                     "params": ["PULL_KNOB", "STROKE", "KNOB_D", "NECK_H"]}
+        f["Pin"] = {"at": (0, -(NECK_D / 2 + 0.5), zb + PIN_Z), "normal": (0, -1, 0), "params": ["PIN_D", "KNOB_SOCKET"]}
     return f
 
 
 def labels():
-    out = {"_views": {"front": "Front (key side)", "top": "Button side", "bottom": "Cup side"}}
+    out = {"_views": {"front": "Front (key side)", "top": "Knob side" if PULL_KNOB else "Button side", "bottom": "Cup side"}}
     for name, f in features().items():
         out[name] = {"at": list(f["at"]), "normal": list(f["normal"])}
     return out
 
 
 # Print orientation per part: "flip" turns it upside down. The cup prints as used, sieve down.
-PRINT_FLIP = {"stencil": "", "body": "", "cup": "", "lid": "flip", "button": "flip", "spring": ""}
+PRINT_FLIP = {"stencil": "", "body": "", "cup": "", "lid": "flip", "button": "flip", "spring": "", "knob": "flip"}
 
 
 def for_print(p, turn):
@@ -860,7 +1010,8 @@ def slab_test(p, name):
     slab = Box(BED + 2, BED + 2, 1.5, align=Align.MIN).translate(-1, -1, 0)
     lo, hi = shared(p, slab.translate(0, 0, -0.5)), shared(p, slab.translate(0, 0, size.z - 1.0))
     # A part that is almost the same at both ends, like the spring, may differ a little; a wrong flip differs a lot.
-    assert lo >= 0.9 * hi, f"{name}: more material at the top than on the bed, check the flip"
+    # The body is the exception: it prints as used, with its slim snap band down and the thick bayonet band of the lid up.
+    assert name == "body" or lo >= 0.9 * hi, f"{name}: more material at the top than on the bed, check the flip"
     assert size.x <= BED and size.y <= BED, f"{name}: does not fit the bed"
 
 
@@ -908,7 +1059,8 @@ if __name__ == "__main__":
     pressed = parts(press=TRAVEL)  # Full press: the basket is on the ledge.
     export_step(list(pressed.values()), "cocoa_dispenser_pressed.step")
     taps = STROKE / RACK_PITCH
-    print(f"one press: about {taps:.0f} taps down and {taps:.0f} up; rack {RACK_L:.1f} mm, {RACK_TEETH} teeth")
+    print((f"one pull and push: about {taps:.0f} taps up and {taps:.0f} down" if PULL_KNOB else
+           f"one press: about {taps:.0f} taps down and {taps:.0f} up") + f"; rack {RACK_L:.1f} mm, {RACK_TEETH} teeth")
     with open("labels.json", "w") as f:
         json.dump(labels(), f, indent=1)
 
@@ -926,6 +1078,13 @@ if __name__ == "__main__":
         assert v_env < TONGUE_BITE ** 2 * TONGUE_W * 2, f"{state}: the tongue is buried in the rod"
         assert v_rod < v_env + 0.01, f"{state}: the tongue is not over the teeth"
         print(f"tongue {state}: nub reaches {v_env:.2f} mm3 into the rod's square, {v_rod:.2f} mm3 into the teeth")
+    # The tongue below its root gusset, swung out by its largest bend, must stay clear of the back of its pocket.
+    free = tongue & rect(20, 20, TONGUE_L - ROOT_R - 0.2, 0, 0, BODY_Z + TIP_Z - 1.0)
+    lid_bare = lid(with_tongue=False)
+    for bend in (0.0, tongue_bend()[1]):
+        v = shared(free.translate(bend, 0, 0), lid_bare)
+        assert v < 0.01, f"the tongue swung out {bend:.2f} mm hits its pocket by {v:.2f} mm3"
+    print(f"tongue swings {tongue_bend()[1]:.2f} mm at its end in a {TONGUE_FLEX:.2f} mm pocket; last crest {last_crest():.2f} mm above rest")
     # Interference in the use frame, at rest and at full press.
     # The check uses the lid without its tongue, because the design wants the bite of the tongue.
     for state, pp in (("rest", ps), ("pressed", pressed)):
@@ -944,9 +1103,9 @@ if __name__ == "__main__":
 
     # Each part on its own, then one plate STL from those meshes, so the sieve holes get one mesh.
     layout = {"body": (2, 2), "stencil": (76, 2), "lid": (166, 2), "cup": (2, 76), "button": (68, 76),
-              "spring": (106, 76)}
+              "spring": (106, 76), "knob": (68, 76)}
     boxes = []
-    if PRINT_SPRING:
+    if PRINT_SPRING and not PULL_KNOB:
         ps["spring"] = tube_spring()  # The spring prints at its free length.
     for name, p in ps.items():
         assert p.is_valid(), f"{name}: invalid solid"
@@ -985,8 +1144,12 @@ if __name__ == "__main__":
     lo = [min(p.bbox().min[i] for p in asm) for i in range(3)]
     hi = [max(p.bbox().max[i] for p in asm) for i in range(3)]
     print(f"assembled {hi[0] - lo[0]:.1f} x {hi[1] - lo[1]:.1f} x {hi[2] - lo[2]:.1f} mm; plate {pmax[0]:.0f} x {pmax[1]:.0f} mm")
-    print(f"spring {SPRING_REST:.1f} mm at rest, {SPRING_PRESSED:.1f} mm pressed (free {SPRING_L:.1f}, solid {SPRING_SOLID:.1f})")
-    if PRINT_SPRING:
+    if PULL_KNOB:
+        print(f"knob {KNOB_D:.0f} mm on a {NECK_D:.0f} mm neck: {NECK_H:.0f} mm of finger room down, {NECK_H + STROKE:.0f} mm up; "
+              f"pin {PIN_D:.1f} mm x {NECK_D:.0f} mm")
+    else:
+        print(f"spring {SPRING_REST:.1f} mm at rest, {SPRING_PRESSED:.1f} mm pressed (free {SPRING_L:.1f}, solid {SPRING_SOLID:.1f})")
+    if PRINT_SPRING and not PULL_KNOB:
         # A coil spring estimate for the twisted coils, with PETG at about 2000 MPa. Printed parts vary, so test it.
         k = spring_rate()
         have, climb, flank = return_budget()

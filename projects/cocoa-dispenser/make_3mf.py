@@ -1,9 +1,10 @@
 # /// script
 # dependencies = []
 # ///
-"""Write a Bambu Studio / OrcaSlicer 3MF project from an STL and recommended settings.
+"""Write a Bambu Studio / OrcaSlicer 3MF project from one or more STLs and recommended settings.
 
-Usage: `uv run make_3mf.py part.stl --settings print.json --out part.3mf [--template saved.3mf]`.
+Usage: `uv run make_3mf.py part.stl [more.stl ...] --settings print.json --out part.3mf [--template saved.3mf]`.
+Each STL becomes its own object, named after its file, and the objects are laid out in rows on one plate.
 The settings file holds slicer keys, for example {"layer_height": "0.28", "wall_loops": "3"}.
 The script stores the settings on the object, and object settings override the project process.
 With `--template`, the file also gets the printer, filament and process of a saved project.
@@ -13,6 +14,7 @@ import argparse
 import json
 import struct
 import uuid
+from xml.sax.saxutils import quoteattr
 import zipfile
 from pathlib import Path
 
@@ -51,44 +53,68 @@ def read_stl(path):
     return verts, faces
 
 
-def model_xml(verts, faces, app, center):
-    xs, ys, zs = zip(*verts)
-    # Centre the mesh on its bounding box, as Bambu Studio does, and lift the item by half its height.
-    cx, cy, cz = ((min(c) + max(c)) / 2 for c in (xs, ys, zs))
-    height = max(zs) - min(zs)
+def place(sizes, bed, gap=4.0, keep_out=(20.0, 30.0)):
+    """Return the centre of each part on the bed: rows from the front, in the order given.
+
+    The first row starts to the right of keep_out, the corner where a P1S cannot print.
+    """
+    spots, x, y, row = [], keep_out[0], 2.0, 0.0
+    for w, d in sizes:
+        if x + w > bed[0] - 2.0 and row > 0:
+            x, y, row = 2.0, y + row + gap, 0.0
+        if y + d > bed[1] - 2.0:
+            raise SystemExit("the parts do not fit one plate")
+        spots.append((x + w / 2, y + d / 2))
+        x, row = x + w + gap, max(row, d)
+    return spots
+
+
+def model_xml(parts, app):
+    """Return the model file for parts, each (name, verts, faces, (x, y), height)."""
     lines = [XML, f'<model unit="millimeter" xml:lang="en-US" xmlns="{NS_3MF}" xmlns:BambuStudio="{NS_BBL}">',
              f' <metadata name="Application">{app}</metadata>',
              ' <metadata name="BambuStudio:3mfVersion">1</metadata>',
-             ' <resources>', '  <object id="1" type="model">', '   <mesh>', '    <vertices>']
-    lines += [f'     <vertex x="{x - cx:.5f}" y="{y - cy:.5f}" z="{z - cz:.5f}"/>' for x, y, z in verts]
-    lines += ['    </vertices>', '    <triangles>']
-    lines += [f'     <triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in faces]
-    lines += ['    </triangles>', '   </mesh>', '  </object>', ' </resources>', ' <build>',
-              f'  <item objectid="1" transform="1 0 0 0 1 0 0 0 1 {center[0]} {center[1]} {height / 2:.4f}" printable="1"/>',
-              ' </build>', '</model>']
-    return "\n".join(lines), height
+             ' <resources>']
+    for i, (_, verts, faces, _, _) in enumerate(parts, 1):
+        xs, ys, zs = zip(*verts)
+        # Centre the mesh on its bounding box, as Bambu Studio does; the item lifts it by half its height.
+        cx, cy, cz = ((min(c) + max(c)) / 2 for c in (xs, ys, zs))
+        lines += [f'  <object id="{i}" type="model">', '   <mesh>', '    <vertices>']
+        lines += [f'     <vertex x="{x - cx:.5f}" y="{y - cy:.5f}" z="{z - cz:.5f}"/>' for x, y, z in verts]
+        lines += ['    </vertices>', '    <triangles>']
+        lines += [f'     <triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in faces]
+        lines += ['    </triangles>', '   </mesh>', '  </object>']
+    lines += [' </resources>', ' <build>']
+    lines += [f'  <item objectid="{i}" transform="1 0 0 0 1 0 0 0 1 {x:.4f} {y:.4f} {h / 2:.4f}" printable="1"/>'
+              for i, (_, _, _, (x, y), h) in enumerate(parts, 1)]
+    lines += [' </build>', '</model>']
+    return "\n".join(lines)
 
 
-def settings_xml(name, settings, faces, height, center):
-    lines = [XML, '<config>', '  <object id="1">',
-             f'    <metadata key="name" value="{name}"/>',
-             '    <metadata key="extruder" value="1"/>']
-    lines += [f'    <metadata key="{k}" value="{v}"/>' for k, v in settings.items()]
-    lines += [f'    <part id="1" subtype="normal_part" uuid="{uuid.uuid4()}">',
-              f'      <metadata key="name" value="{name}"/>',
-              '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>',
-              f'      <mesh_stat face_count="{len(faces)}" edges_fixed="0" degenerate_facets="0"'
-              ' facets_removed="0" facets_reversed="0" backwards_edges="0"/>',
-              '    </part>', '  </object>', '  <plate>',
+def settings_xml(parts, settings):
+    lines = [XML, '<config>']
+    for i, (name, _, faces, _, _) in enumerate(parts, 1):
+        lines += [f'  <object id="{i}">',
+                  f'    <metadata key="name" value={quoteattr(name)}/>',
+                  '    <metadata key="extruder" value="1"/>']
+        lines += [f'    <metadata key={quoteattr(k)} value={quoteattr(v)}/>' for k, v in settings.items()]
+        lines += [f'    <part id="{i}" subtype="normal_part" uuid="{uuid.uuid4()}">',
+                  f'      <metadata key="name" value={quoteattr(name)}/>',
+                  '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>',
+                  f'      <mesh_stat face_count="{len(faces)}" edges_fixed="0" degenerate_facets="0"'
+                  ' facets_removed="0" facets_reversed="0" backwards_edges="0"/>',
+                  '    </part>', '  </object>']
+    lines += ['  <plate>',
               '    <metadata key="plater_id" value="1"/>',
               '    <metadata key="plater_name" value=""/>',
-              '    <metadata key="locked" value="false"/>',
-              '    <model_instance>', '      <metadata key="object_id" value="1"/>',
-              '      <metadata key="instance_id" value="0"/>', '    </model_instance>', '  </plate>',
-              '  <assemble>',
-              f'   <assemble_item object_id="1" instance_id="0" transform="1 0 0 0 1 0 0 0 1'
-              f' {center[0]} {center[1]} {height / 2:.4f}" offset="0 0 0" />',
-              '  </assemble>', '</config>']
+              '    <metadata key="locked" value="false"/>']
+    for i in range(1, len(parts) + 1):
+        lines += ['    <model_instance>', f'      <metadata key="object_id" value="{i}"/>',
+                  '      <metadata key="instance_id" value="0"/>', '    </model_instance>']
+    lines += ['  </plate>', '  <assemble>']
+    lines += [f'   <assemble_item object_id="{i}" instance_id="0" transform="1 0 0 0 1 0 0 0 1'
+              f' {x:.4f} {y:.4f} {h / 2:.4f}" offset="0 0 0" />' for i, (_, _, _, (x, y), h) in enumerate(parts, 1)]
+    lines += ['  </assemble>', '</config>']
     return "\n".join(lines)
 
 
@@ -105,7 +131,7 @@ def package_files():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stl")
+    ap.add_argument("stl", nargs="+", help="one or more STLs, each its own object")
     ap.add_argument("--settings", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--template", help="a Bambu Studio project (.3mf) or its project_settings.config")
@@ -113,9 +139,8 @@ def main():
 
     settings = {k: str(v) for k, v in json.loads(Path(a.settings).read_text()).items()
                 if not k.startswith("_")}
-    verts, faces = read_stl(a.stl)
     # Bambu Studio reads object settings from any 3MF, but only a template brings a printer preset.
-    app, project, center = "PrintForge", None, (128.0, 128.0)
+    app, project, bed = "PrintForge", None, (256.0, 256.0)
 
     if a.template:
         if a.template.endswith(".3mf"):
@@ -127,7 +152,7 @@ def main():
         area = project.get("printable_area")
         if area:
             pts = [tuple(float(c) for c in p.split("x")) for p in area]
-            center = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+            bed = (max(p[0] for p in pts), max(p[1] for p in pts))
         changed = []
         for k, v in settings.items():
             if k in project:
@@ -137,18 +162,25 @@ def main():
         diff[0] = ";".join(sorted(set(filter(None, diff[0].split(";"))) | set(changed)))
         project["different_settings_to_system"] = diff
 
-    model, height = model_xml(verts, faces, app, center)
+    meshes = [(Path(f).stem, *read_stl(f)) for f in a.stl]
+    boxes = [[(min(c), max(c)) for c in zip(*verts)] for _, verts, _ in meshes]
+    if len(meshes) == 1:
+        spots = [(bed[0] / 2, bed[1] / 2)]
+    else:
+        spots = place([(b[0][1] - b[0][0], b[1][1] - b[1][0]) for b in boxes], bed)
+    parts = [(name, verts, faces, spot, b[2][1] - b[2][0]) for (name, verts, faces), spot, b in zip(meshes, spots, boxes)]
     types, rels = package_files()
-    name = Path(a.stl).name
     with zipfile.ZipFile(a.out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", types)
         z.writestr("_rels/.rels", rels)
-        z.writestr("3D/3dmodel.model", model)
-        z.writestr("Metadata/model_settings.config", settings_xml(name, settings, faces, height, center))
+        z.writestr("3D/3dmodel.model", model_xml(parts, app))
+        z.writestr("Metadata/model_settings.config", settings_xml(parts, settings))
         if project:
             z.writestr("Metadata/project_settings.config", json.dumps(project, indent=4))
     extra = ", printer and filament from the template" if project else ""
-    print(f"wrote {a.out}: {len(faces)} triangles, {len(settings)} settings{extra}")
+    print(f"wrote {a.out}: {len(parts)} object(s), {sum(len(p[2]) for p in parts)} triangles, {len(settings)} settings{extra}")
+    for name, _, _, (x, y), h in parts:
+        print(f"  {name:16s} at {x:6.1f}, {y:6.1f}, {h:5.1f} mm tall")
 
 
 if __name__ == "__main__":

@@ -107,9 +107,11 @@ def thin_walls(mesh, min_wall, samples=4000, seed=0):
     locs, ray_ids, _ = mesh.ray.intersects_location(origins, dirs, multiple_hits=False)
     if len(ray_ids) == 0:
         return None, None, 0.0
-    dist = np.linalg.norm(locs - origins[ray_ids], axis=1)
+    # The rays start 0.001 mm inside the surface, so that much goes back onto each length:
+    # a wall of exactly min_wall, such as two lines, must not count as thin.
+    dist = np.linalg.norm(locs - origins[ray_ids], axis=1) + 1e-3
     k = int(np.argmin(dist))
-    thin = dist < min_wall
+    thin = dist < min_wall - 1e-4
     area = float(mesh.area_faces[idx[ray_ids][thin]].sum() * mesh.area / mesh.area_faces[idx].sum())
     return float(dist[k]), origins[ray_ids[k]], area
 
