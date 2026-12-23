@@ -37,7 +37,7 @@ LAYER = 0.28
 CLEAR = 0.5       # Gap on each side and at the end stop. [0.2:1.5].
 CLEAR_TOP = 2 * LAYER  # Gap above the body, under the lips, 2 layers.
 SLEEVE_H = 213.5  # Total height with the end stop, below the mic hinge. [50:400].
-WALL_H = 34.0     # Outer side wall height, from the floor to the lip top. [20:100].
+WALL_H = 38.4     # Outer side wall height, from the floor to the lip top, with room for a full 45 degree bevel under the lips. [20:100].
 
 # 🧱 Walls and base.
 WALL = 8 * LINE   # Side wall thickness of 8 lines, because the first print broke at 6.
@@ -47,7 +47,8 @@ ROUND = 1.0       # Radius on the outer edges and lip tips.
 
 # 🛑 End stop, which the mixer rests on.
 END = 6 * LINE    # End stop thickness of 6 lines: 3 wall loops on each side, no infill.
-END_H = 34.0      # End stop height beside the end lip, the full wall height for an even edge. [10:100].
+END_TOP = 34.0    # Height of the end lip, to which the walls slope down at the stop. [20:100].
+END_H = 34.0      # End stop height beside the end lip, the same as END_TOP for an even edge. [10:100].
 END_CORNER_R = 2.0  # Plan radius of the corners where the stop meets the walls, no rounder than the mixer's corners. [0:20].
 END_LIP_W = 200.0  # Length of the end lip, from wall to wall when longer than the stop, zero for none. [0:200].
 END_LIP = 4.0     # Reach of the end lip over the mixer's front edge, which keeps it from sliding off the stop. [1:8].
@@ -56,10 +57,10 @@ TIP_ROUND = 1.5   # Radius on the tip of the end lip, where the hand touches it.
 END_TRI = 20.0    # Width of the smooth S curves that tie the stop to the walls, zero for a plain slope.
 
 # 🪝 Lips that hold the mixer in, with a fill underneath so the part prints flat.
-LIP = 6.8         # Lip reach over the mixer edge, of which only 2.4 mm gets the fill at a 34 mm wall.
+LIP = 6.8         # Lip reach over the mixer edge.
 LIP_T = 7 * LAYER  # Lip thickness, 7 layers.
 LIP_FREE = 80.0   # Length at the open end without a lip, clear of the raised jack section.
-LIP_FILL_SLACK = 4.5  # Allowed depth shortfall of the lip fill, 1.0 for near 45 degrees, 4.5 for a ramp that may sag.
+LIP_FILL_SLACK = 0.1  # Allowed depth shortfall of the bevel under the lips. More leaves a flat part that sags and snaps.
 LIP_STOP_GAP = 20.0  # Distance between the end of the lips and the end stop, clear of its corner rounding.
 LIP_BULGE = 0.0   # Extra lip reach in the middle of the lip, which tapers to none at the lip ends. [0:10].
 
@@ -195,8 +196,9 @@ def check_design():
     assert LIP_FREE >= LEN - CLEAR - MIX_D + MIX_REAR_D, "the side lips would hit the raised jack section"
     if END_LIP_W > 0:
         assert END_LIP <= MIX_FRONT_R + CLEAR, "END_LIP reaches past the round front edge of the mixer"
-        assert END_TRI <= 0 or END_H >= OUT_H or END_LIP_W / 2 + 2 * END_TRI + BOW + END_CORNER_R < IN_D / 2, (
+        assert END_TRI <= 0 or END_H >= END_TOP or END_LIP_W / 2 + 2 * END_TRI + BOW + END_CORNER_R < IN_D / 2, (
             "the end lip and the S curves do not fit side by side: lower END_LIP_W or END_TRI")
+    assert END_TOP <= OUT_H, "END_TOP must not be over WALL_H"
     assert LEN <= MIX_D + CLEAR, "sleeve is longer than the mixer"
     assert max(MIX_W_BOTTOM, MIX_W_TOP) <= MIX_W, "MIX_W must be the widest point of the body"
     assert 0 < MIX_W_AT < LEN, "MIX_W_AT must lie inside the sleeve"
@@ -287,7 +289,7 @@ def round_edges(part, lip_end):
 
     def on_stop_top(e):
         # The straight edges on top of the stop run smoothly into the S curves, where the kernel cannot round.
-        return (all(p.x > LEN - END_LIP - 1 and p.z > min(END_H, OUT_H) - 0.05
+        return (all(p.x > LEN - END_LIP - 1 and p.z > min(END_H, END_TOP) - 0.05
                     for p in (e.point_at(0), e.center(), e.point_at(1)))
                 and 0.05 < e.center().y < OUT_D - 0.05)
 
@@ -355,8 +357,13 @@ def build():
         part += (slab - core) & box(LIP_FREE, -1, zt - FILL - 1, lip_end, OUT_D + 1, zt + 1)
 
     top = OUT_H + 10
-    if END_H >= OUT_H:
-        pass  # The stop stays at the full wall height.
+    if END_TOP < OUT_H:
+        # The walls slope down from the end of the lips to the height of the end lip.
+        xa, xb = LIP_END + ROUND + 0.5, TOTAL_LEN - max(END_ROUND, END + END_LIP + 1)
+        slope = [(xa, OUT_H), (xb, END_TOP), (TOTAL_LEN + 1, END_TOP), (TOTAL_LEN + 1, top), (xa, top)]
+        part -= Polygon(slope).on(Plane.XZ).extrude(-(OUT_D + 2)).translate(0, -1, 0)
+    if END_H >= END_TOP:
+        pass  # The stop stays at the full height of the end lip.
     elif END_TRI > 0:
         # Lower the end stop between the walls.
         # At each wall the stop keeps the full wall height and goes down to END_H over END_TRI.
@@ -366,12 +373,12 @@ def build():
         ym = OUT_D / 2
         dips = [(yb0, ym - END_LIP_W / 2), (ym + END_LIP_W / 2, yb1)] if END_LIP_W > 0 else [(yb0, yb1)]
         ss = np.linspace(0, 1, 9)
-        dz = (OUT_H - END_H) * (1 - np.cos(np.pi * ss)) / 2
+        dz = (END_TOP - END_H) * (1 - np.cos(np.pi * ss)) / 2
         for a, b in dips:
-            down = Spline(*[(a + END_TRI * t, OUT_H - d) for t, d in zip(ss, dz)])
-            up = Spline(*[(b - END_TRI * t, OUT_H - d) for t, d in reversed(list(zip(ss, dz)))])
-            prof = make_face(Wire([Line((a, top), (a, OUT_H)), down, Line((a + END_TRI, END_H), (b - END_TRI, END_H)),
-                                   up, Line((b, OUT_H), (b, top)), Line((b, top), (a, top))]))
+            down = Spline(*[(a + END_TRI * t, END_TOP - d) for t, d in zip(ss, dz)])
+            up = Spline(*[(b - END_TRI * t, END_TOP - d) for t, d in reversed(list(zip(ss, dz)))])
+            prof = make_face(Wire([Line((a, top), (a, END_TOP)), down, Line((a + END_TRI, END_H), (b - END_TRI, END_H)),
+                                   up, Line((b, END_TOP), (b, top)), Line((b, top), (a, top))]))
             part -= prof.on(Plane.YZ).extrude(END + 2).translate(LEN - 1, 0, 0)
     else:
         # Lower the end stop, and let the walls and lips go down to it at 45 degrees.
@@ -391,15 +398,15 @@ def build():
         ym1 = OUT_D - ym0
         rr = MIX_FRONT_R + CLEAR
         cx, cz = LEN - rr, BASE + MIX_H - MIX_FRONT_R
-        hook = box(LEN - END_LIP, ym0, cz, LEN + 0.5, ym1, OUT_H)
+        hook = box(LEN - END_LIP, ym0, cz, LEN + 0.5, ym1, END_TOP)
         hook -= Circle(rr).translate(cx, cz, 0).on(Plane.XZ).extrude(-(OUT_D + 2)).translate(0, -1, 0)
-        if END_TRI <= 0 and END_H < OUT_H:
-            hook += box(LEN, ym0, END_H - 1, TOTAL_LEN, ym1, OUT_H)  # The slope cut the stop down here.
+        if END_TRI <= 0 and END_H < END_TOP:
+            hook += box(LEN, ym0, END_H - 1, TOTAL_LEN, ym1, END_TOP)  # The slope cut the stop down here.
         part += hook
     if END_ROUND > 0:
         # The outside of the stop and the wall ends curve in with the mixer's front edge.
-        corner = box(TOTAL_LEN - END_ROUND, -1, OUT_H - END_ROUND, TOTAL_LEN + 1, OUT_D + 1, OUT_H + 1)
-        corner -= (Circle(END_ROUND).translate(TOTAL_LEN - END_ROUND, OUT_H - END_ROUND, 0)
+        corner = box(TOTAL_LEN - END_ROUND, -1, END_TOP - END_ROUND, TOTAL_LEN + 1, OUT_D + 1, OUT_H + 1)
+        corner -= (Circle(END_ROUND).translate(TOTAL_LEN - END_ROUND, END_TOP - END_ROUND, 0)
                    .on(Plane.XZ).extrude(-(OUT_D + 4)).translate(0, -2, 0))
         part -= corner
     if END_LIP_W > 0 and TIP_ROUND > 0:
@@ -487,21 +494,21 @@ def features():
         "Lip-free zone": ((LIP_FREE / 2, WALL / 2, OUT_H + 0.5), (0, 0, 1), ["LIP_FREE"]),
         "Bottom slope": ((TOTAL_LEN - (OUT_H - END_H) / 2, WALL / 2, (OUT_H + END_H) / 2),
                          (0.7, 0, 0.7), ["END_H", "WALL_H", "LIP_STOP_GAP"]),
-        "Corner triangle": ((TOTAL_LEN + 0.5, WALL + BOW + END_CORNER_R + END_TRI / 3, END_H + (OUT_H - END_H) / 3),
-                            (1, 0, 0), ["END_TRI", "END_H", "WALL_H"]),
+        "Corner triangle": ((TOTAL_LEN + 0.5, WALL + BOW + END_CORNER_R + END_TRI / 3, END_H + (END_TOP - END_H) / 3),
+                            (1, 0, 0), ["END_TRI", "END_H", "END_TOP"]),
         "Floor": ((TOTAL_LEN * 0.3, OUT_D / 2, BASE + 0.5), (0, 0, 1),
                   ["BASE", "CLEAR", "MIX_W", "MIX_H"]),
         "Mixer": ((LEN - MIX_D / 2, OUT_D / 2, BASE + MIX_H + 0.5), (0, 0, 1),
                   ["MIX_W", "MIX_W_BOTTOM", "MIX_W_TOP", "MIX_W_AT", "MIX_D", "MIX_H", "MIX_FRONT_R", "MIX_CORNER_R",
                    "MIX_REAR_D", "MIX_REAR_H", "FOOT_H", "EDGE_R", "CLEAR", "CLEAR_TOP"]),
     }
-    if END_H >= OUT_H:
+    if END_H >= END_TOP:
         del f["Corner triangle"], f["Bottom slope"]
     else:
         del f["Corner triangle" if END_TRI <= 0 else "Bottom slope"]
     if END_LIP_W > 0:
-        f["End lip"] = ((LEN - END_LIP / 2, OUT_D / 2, OUT_H + 0.5), (0, 0, 1),
-                        ["END_LIP_W", "END_LIP", "TIP_ROUND", "MIX_FRONT_R", "WALL_H"])
+        f["End lip"] = ((LEN - END_LIP / 2, OUT_D / 2, END_TOP + 0.5), (0, 0, 1),
+                        ["END_LIP_W", "END_LIP", "TIP_ROUND", "MIX_FRONT_R", "END_TOP"])
     if GUSSETS:
         f["Gusset"] = ((GUSSET_FIRST, -GUSSET / 2 - 0.3, GUSSET / 2 - 0.3), (0, -0.7, 0.7),
                        ["GUSSETS", "GUSSET", "GUSSET_T", "GUSSET_PITCH", "GUSSET_FIRST"])

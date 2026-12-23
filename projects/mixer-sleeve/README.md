@@ -30,7 +30,7 @@ stop, and is not printed yet.
 | `make_3mf.py` | Builds the 3MF from the STL, the settings and the template |
 | `labels.json` | Named anchor points that `render_views.py` draws as tags |
 | `render_views.py` | Renders the labeled views in `views/` |
-| `check_part.py` | The checker. With `LIP` 6.8 and `LIP_FILL_SLACK` 4.5 it flags about 1,460 mm² of overhang: about 1,000 mm² mostly under the side lips and 460 mm² under the curled end lip, which may sag printed flat |
+| `check_part.py` | The checker. It flags about 490 mm² of overhang, nearly all of it the curled end lip, which steps inward gradually and should print without supports |
 | `device()`, `features()` in `mixer_sleeve.py` | The mixer body as a ghost for the configurator, and the named features with the settings behind each, used for the view tags and for click-to-highlight |
 | `sections.png` | Cross-sections through the lip and the end stop |
 
@@ -66,11 +66,11 @@ Use these names when you ask for a change.
 | Back plate / Mount face | The flat back that screws to the wall mount |
 | Mount marks M1–M4 | Small marks for the mount screws, 80 × 80 mm apart, each in a solid pad |
 | Left wall, Right wall | The long sides that grip the mixer. Their inner faces bow to follow the body, from a spline through the three measured widths |
-| Left lip, Right lip | 6.8 mm lips over the mixer's side edges, with a fill underneath that is only 2.4 mm deep at a 34 mm wall. `LIP_BULGE` can make them reach further in the middle |
+| Left lip, Right lip | 6.8 mm lips over the mixer's side edges. Their underside is one 45° bevel from the wall to the tip, so they print without a flat overhang and do not snap at the wall. `LIP_BULGE` can make them reach further in the middle |
 | Lip-free zone | The top 80 mm, where the lips stop so the raised jack section of the mixer stays clear of them |
 | Open end | The top, where the mixer slides in |
 | End stop | The stop at the bottom that carries the mixer. It wraps around the mixer's round front edge from wall to wall, and its outside curves the same way, so no ridge meets the hand. Its corners are almost square in plan, like the mixer's. It has no vents |
-| Corner triangles | Only with `END_H` under 34 mm: at each wall the stop then runs down from the full height along a smooth S curve 20 mm wide |
+| Corner triangles | Only with `END_H` under `END_TOP`: at each wall the stop then runs down along a smooth S curve 20 mm wide |
 | End lip | The curled top of the stop, from wall to wall, that keeps the mixer from sliding forward off the stop. It reaches 4 mm from the stop over the mixer's round front edge, with 0.5 mm clearance, and its tip is round |
 | Back vents | 11.5 mm hexes in the back. The side walls are solid since the first print broke there |
 | Floor fillet | The 6 mm rounding between the walls and the back plate |
@@ -85,17 +85,17 @@ Use these names when you ask for a change.
 | `FOOT_H`, `EDGE_R` | 4, 3 mm | The mixer's feet and bottom edge radius, on the ghost, so the checker knows the floor fillet clears the body |
 | `CLEAR` | 0.5 mm | Gap on each side and at the end stop |
 | `SLEEVE_H` | 213.5 mm | Total height, kept below a microphone arm hinge |
-| `WALL_H` | 34 mm | Outer side wall height. The fill under the lips is as deep as the room above the mixer allows; up to `LIP_FILL_SLACK` less than `LIP` is accepted, beyond that `build()` says what to change |
+| `WALL_H` | 38.4 mm | Outer side wall height, which leaves room for the full bevel under the lips. If it is too low, `build()` says what to change |
 | `WALL` | 3.6 mm | 8 lines: 4 wall loops per side, no infill |
 | `END` | 2.7 mm | 6 lines: 3 wall loops per side, no infill |
 | `FILLET` | 6 mm | Floor fillet between the walls and the back plate |
 | `GUSSETS` | off | Ribs on the outside of each wall, 10 mm at 45°, 40 mm apart, for a stiffer wall joint |
 | `BASE` | 3.08 mm | 11 layers at 0.28 mm |
-| `LIP`, `LIP_T` | 6.8 mm, 1.96 mm | Lip reach and thickness. At a 34 mm wall there is 2.4 mm above the mixer for the fill, so the lips' underside is a 19° ramp |
+| `LIP`, `LIP_T` | 6.8 mm, 1.96 mm | Lip reach, and thickness at the tip. At the wall the lip is 8.8 mm thick |
 | `LIP_BULGE` | 0 mm | Extra lip reach in the middle of the lips, off because it prints over air |
-| `LIP_FILL_SLACK` | 4.5 mm | How much shallower than `LIP` the fill under the lips may be. 1.0 keeps a 45° fill, which at 6.8 mm lips needs `WALL_H` 38 |
+| `LIP_FILL_SLACK` | 0.1 mm | How much shallower than `LIP` the bevel may be. More leaves a flat part at the wall, which sags and snaps |
 | `LIP_FREE` | 80 mm | No lip on this length at the open end. The raised jack section needs about 74 mm |
-| `END_H` | 34 mm | End stop height beside the end lip. Lower values dip between the walls and a shorter lip |
+| `END_TOP`, `END_H` | 34 mm, 34 mm | Height of the end lip, to which the side walls slope down, and of the stop beside it. A lower `END_H` dips between the walls and a shorter lip |
 | `END_LIP_W`, `END_LIP` | 200 mm, 4 mm | Length and reach of the end lip. A length over the stop runs into both walls; 0 leaves the stop plain |
 | `END_ROUND`, `TIP_ROUND` | 10.5 mm, 1.5 mm | Radius of the outside of the stop and wall ends, and of the lip tip |
 | `MIX_FRONT_R`, `MIX_CORNER_R` | 6 mm, 3 mm | Radius of the mixer's front edge from the side, and of its front corners from above. Estimated from photos, about ±2 mm |
@@ -107,7 +107,7 @@ Use these names when you ask for a change.
 | `VENT_HEX`, `SIDE_HEX` | 11.5 mm, 9 mm | Back and side vent sizes. `SIDE_VENTS` is off |
 | `NOZZLE`, `LINE`, `LAYER` | 0.4, 0.45, 0.28 mm | Printer settings the thicknesses are counted in |
 
-Outside size: 198.2 × 34 × 213.5 mm.
+Outside size: 198.2 × 38.4 × 213.5 mm.
 
 ## Print settings
 
