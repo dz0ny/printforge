@@ -1,6 +1,6 @@
 // Browser port of mixer_sleeve.py on manifold-3d. Each function mirrors the one of the same
 // name in the .py; the constants (P) are translated from the .py by export_web.py.
-// The floor and end-stop fillets are added strips that follow the walls. ROUND comes from a
+// The floor fillets are added strips that follow the walls and the end stop. ROUND comes from a
 // rounded outer box and one pf.roundEdge per edge that round_edges() rounds in smlibpy.
 function pfModel(P, pf) {
   const { Manifold, CrossSection } = pf;
@@ -43,8 +43,8 @@ function pfModel(P, pf) {
       const cs = hexes(side.map(([z, x]) => [x, z]), P.SIDE_HEX, true);
       for (const y of [P.WALL / 2, P.OUT_D - P.WALL / 2]) cut.push(pf.xz(cs, P.WALL + 2, y - P.WALL / 2 - 1));
     }
-    const ys = [P.WALL + P.END_FILLET + m, P.OUT_D - P.WALL - P.END_FILLET - m];
-    const end = hex_grid(zs[0], Math.min(zs[1], P.END_H - P.SIDE_MARGIN), ys[0], ys[1], [], P.SIDE_HEX);
+    const ys = [P.WALL + P.END_CORNER_R + m, P.OUT_D - P.WALL - P.END_CORNER_R - m];
+    const end = P.END_VENTS ? hex_grid(zs[0], Math.min(zs[1], P.END_H - P.SIDE_MARGIN), ys[0], ys[1], [], P.SIDE_HEX) : [];
     if (end.length) cut.push(pf.yz(hexes(end.map(([z, y]) => [y, z]), P.SIDE_HEX, true), P.END + 2, P.LEN - 1));
     return U(cut);
   }
@@ -56,6 +56,14 @@ function pfModel(P, pf) {
       `the fill under the lips would be ${(P.LIP - P.FILL).toFixed(1)} mm shallower than the lip and too steep to print: ` +
       `raise WALL_H to at least ${(P.BASE + P.MIX_H + P.CLEAR_TOP + P.LIP - P.LIP_FILL_SLACK + P.LIP_T).toFixed(1)}, lower LIP to ` +
       `${(P.FILL + P.LIP_FILL_SLACK).toFixed(1)}, or raise LIP_FILL_SLACK`);
+    c(P.END_CORNER_R <= P.MIX_CORNER_R + P.CLEAR, "the stop's corners are rounder than the mixer's, so it cannot seat");
+    c(P.LIP_FREE >= P.LEN - P.CLEAR - P.MIX_D + P.MIX_REAR_D, "the side lips would hit the raised jack section");
+    if (P.END_LIP_W > 0) {
+      c(P.END_LIP <= P.MIX_FRONT_R + P.CLEAR, "END_LIP reaches past the round front edge of the mixer");
+      c(P.END_TRI <= 0 || P.END_H >= P.END_TOP || P.END_LIP_W / 2 + 2 * P.END_TRI + P.BOW + P.END_CORNER_R < P.IN_D / 2,
+        "the end lip and the S curves do not fit side by side: lower END_LIP_W or END_TRI");
+    }
+    c(P.END_TOP <= P.OUT_H, "END_TOP must not be over WALL_H");
     c(P.LEN <= P.MIX_D + P.CLEAR, "sleeve is longer than the mixer");
     c(Math.max(P.MIX_W_BOTTOM, P.MIX_W_TOP) <= P.MIX_W, "MIX_W must be the widest point of the body");
     c(P.MIX_W_AT > 0 && P.MIX_W_AT < P.LEN, "MIX_W_AT must lie inside the sleeve");
@@ -77,16 +85,29 @@ function pfModel(P, pf) {
   }
   const line = (p, q, n = 24) => Array.from({ length: n + 1 }, (_, i) => [p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n]);
 
-  function outline_edges(extra, x_open = -1, x_bottom = P.LEN - P.CLEAR) {
+  // The extra lip reach at x: LIP_BULGE in the middle of the lip, none at its ends and outside.
+  function bulge(x) {
+    const t = (x - P.LIP_FREE) / (P.LIP_END - P.LIP_FREE);
+    return t > 0 && t < 1 ? P.LIP_BULGE * Math.sin(Math.PI * t) : 0;
+  }
+  function outline_edges(extra, x_open = -1, x_bottom = P.LEN - P.CLEAR, bulged = false) {
     const yc = P.WALL + P.IN_D / 2, x_wide = x_bottom - P.MIX_W_AT;
     const hb = P.MIX_W_BOTTOM / 2 + extra, hw = P.MIX_W / 2 + extra, ht = P.MIX_W_TOP / 2 + extra;
-    return [spline([x_open, yc - ht], [x_wide, yc - hw], [x_bottom, yc - hb]),
+    const side = (pts, s) => (bulged ? pts.map(([x, y]) => [x, y + s * bulge(x)]) : pts);
+    return [side(spline([x_open, yc - ht], [x_wide, yc - hw], [x_bottom, yc - hb]), 1),
       line([x_bottom, yc - hb], [x_bottom, yc + hb]),
-      spline([x_bottom, yc + hb], [x_wide, yc + hw], [x_open, yc + ht]),
+      side(spline([x_bottom, yc + hb], [x_wide, yc + hw], [x_open, yc + ht]), -1),
       line([x_open, yc + ht], [x_open, yc - ht])];
   }
   const loop2 = (edges) => edges.flatMap((e) => e.slice(0, -1));
-  const outline = (extra, x_open, x_bottom) => pf.poly(loop2(outline_edges(extra, x_open, x_bottom)));
+  // With r, the two corners at the bottom edge get that radius: shrinking and growing the outline
+  // rounds all four corners, and the open end then gets its square corners back.
+  function outline(extra, r = 0, x_open = -1, x_bottom = P.LEN - P.CLEAR, bulged = false) {
+    const cs = pf.poly(loop2(outline_edges(extra, x_open, x_bottom, bulged)));
+    if (!(r > 0)) return cs;
+    const open = CrossSection.square([x_bottom - 1.5 * r - x_open + 2, P.OUT_D + 2]).translate([x_open - 2, -1]);
+    return cs.offset(-r, "Round", 2, 96).offset(r, "Round", 2, 96).add(cs.intersect(open));
+  }
   // The y of a spline side at x, from a dense sample.
   function sideY(pts) {
     const s = pts.slice().sort((a, b) => a[0] - b[0]);
@@ -110,16 +131,21 @@ function pfModel(P, pf) {
     return pts;
   }
 
+  // The side view of the walls from the end of the lips on: down to END_TOP, then round the outside of
+  // the stop. slope is the straight way down, or null when END_TOP is the wall height.
+  const EX = P.TOTAL_LEN - P.END_ROUND, EZ = P.END_TOP - P.END_ROUND;  // Centre of the outside round.
+  const slope = P.END_TOP < P.OUT_H
+    ? [[P.LIP_END + P.ROUND + 0.5, P.OUT_H], [P.TOTAL_LEN - Math.max(P.END_ROUND, P.END + P.END_LIP + 1), P.END_TOP]] : null;
+  const wedge = P.END_H < P.END_TOP && P.END_TRI <= 0;  // The walls go down to the stop at 45 degrees.
+
   function round_edges(lip_end) {
     const R = P.ROUND, y0 = P.WALL, y1 = P.WALL + P.IN_D, H = P.OUT_H, zt = P.BASE + P.IN_H, zb = zt - P.FILL;
     const e = outline_edges(P.CLEAR, -1, P.LEN), lowY = sideY(e[0]), highY = sideY(e[2]);
-    const up = [0, 0, 1], down = [0, 0, -1], ed = [];
+    const up = [0, 0, 1], down = [0, 0, -1], X = P.TOTAL_LEN, ed = [];
     const add = (A, B, n1, n2) => { if (Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) > 0.01) ed.push(pf.roundEdge(A, B, n1, n2, R)); };
-    // The inner wall tops where the lips are cut away.
-    for (const [xa, xb] of [[0, P.LIP_FREE], [lip_end, P.LEN]]) {
-      add([xa, y0, H], [xb, y0, H], up, [0, 1, 0]);
-      add([xa, y1, H], [xb, y1, H], up, [0, -1, 0]);
-    }
+    // The inner wall tops by the open end, where the lips are cut away.
+    add([0, y0, H], [P.LIP_FREE, y0, H], up, [0, 1, 0]);
+    add([0, y1, H], [P.LIP_FREE, y1, H], up, [0, -1, 0]);
     // Each lip end: its top edge, and the bottom edge of the fill under it.
     for (const [x, sx] of [[P.LIP_FREE, -1], [lip_end, 1]]) {
       add([x, y0, H], [x, lowY(x) + P.LIP, H], up, [sx, 0, 0]);
@@ -129,38 +155,58 @@ function pfModel(P, pf) {
         add([x, highY(x) - P.LIP + P.FILL, zb], [x, highY(x), zb], down, [sx, 0, 0]);
       }
     }
-    const X = P.TOTAL_LEN;
-    if (P.END_TRI > 0) {
-      const yb0 = y0 + P.BOW, yb1 = y1 - P.BOW, dz = H - P.END_H;
-      const nl = [0, dz, P.END_TRI], nr = [0, -dz, P.END_TRI];     // Up out of the two slanted cuts.
-      add([X, yb0, H], [X, yb0 + P.END_TRI, P.END_H], [1, 0, 0], nl);
-      add([X, yb0 + P.END_TRI, P.END_H], [X, yb1 - P.END_TRI, P.END_H], [1, 0, 0], up);
-      add([X, yb1 - P.END_TRI, P.END_H], [X, yb1, H], [1, 0, 0], nr);
-      add([P.LEN, yb0, H], [X, yb0, H], up, nl);
-      add([P.LEN, yb1, H], [X, yb1, H], up, nr);
-      add([P.LEN, y0, H], [P.LEN, yb0, H], up, [-1, 0, 0]);
-      add([P.LEN, yb1, H], [P.LEN, y1, H], up, [-1, 0, 0]);
-    } else {
-      const n = [1, 0, 1], a = [X, 0, P.END_H], b = [X - (H - P.END_H), 0, H];
-      add(a, b, [0, -1, 0], n);
-      add([a[0], P.OUT_D, a[2]], [b[0], P.OUT_D, b[2]], [0, 1, 0], n);
+    // The outer edges of the walls down to the stop and round it.
+    for (const [y, sy] of [[0, -1], [P.OUT_D, 1]]) {
+      if (wedge) {
+        add([X, y, P.END_H], [X - (P.END_TOP - P.END_H), y, P.END_TOP], [0, sy, 0], [1, 0, 1]);
+        continue;
+      }
+      if (slope) {
+        const [[xa, za], [xb, zb2]] = slope;
+        add([xa, y, za], [xb, y, zb2], [0, sy, 0], [za - zb2, 0, xb - xa]);
+        add([xb, y, zb2], [EX, y, zb2], [0, sy, 0], up);
+      }
+      if (P.END_ROUND > R) {
+        const ring = pf.poly(pf.corner(P.END_ROUND, y, 1, sy, R));       // (radius, y), turned about the Y axis.
+        ed.push(Manifold.revolve(ring, 144, 90).transform([1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, EX, 0, EZ, 1]));
+      }
     }
     return ed;
   }
 
-  // smlibpy's END_FILLET runs on along the edges that join the floor edge smoothly: round the
-  // floor fillet at the stop, then up each wall-to-stop corner to the cavity top. Low side, then
-  // mirrored, as the outline is symmetric.
-  function endFilletRun(lowY) {
-    const r = P.END_FILLET, F = P.FILLET, zf = P.BASE, zt = P.BASE + P.IN_H, yw = lowY(P.LEN), yc = P.WALL + P.IN_D / 2;
-    const prof = filletYZ(r, 0);                         // Material at u < 0 and v < 0, filled into u, v > 0.
-    // Round the floor fillet: revolve about its axis (along X through c), over its quarter.
-    const ring = Manifold.revolve(pf.poly(prof.map(([u, v]) => [F - u, -v])), 48, 90)
-      .transform([0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, P.LEN, yw + F, zf + F, 1]);
-    // Up the corner of the wall and the stop.
-    const up = Manifold.extrude(pf.poly(prof.map(([u, v]) => [P.LEN - v, yw + u])), zt - zf - F).translate(0, 0, zf + F);
-    const low = ring.add(up);
-    return [low, low.mirror([0, 1, 0]).translate(0, 2 * yc, 0)];
+  // The floor fillet round the two corners at the stop, when they are rounder than the fillet.
+  // Sharper corners need none: the fillets along the walls and the stop meet there.
+  function cornerFillets(lowY) {
+    const r = P.END_CORNER_R, yc = P.WALL + P.IN_D / 2;
+    if (r <= P.FILLET) return [];
+    const ring = Manifold.revolve(pf.poly(filletYZ(P.FILLET, P.BASE).map(([u, z]) => [r - u, z])), 144, 90)
+      .rotate(0, 0, -90).translate(P.LEN - r, lowY(P.LEN - r) + r, 0);
+    return [ring, ring.mirror([0, 1, 0]).translate(0, 2 * yc, 0)];
+  }
+
+  // The end lip: END_LIP over the mixer's front edge, its inner face that round edge grown by CLEAR.
+  const ym0 = Math.max(P.WALL / 2, P.OUT_D / 2 - P.END_LIP_W / 2), ym1 = P.OUT_D - ym0;
+  function end_lip() {
+    const rr = P.MIX_FRONT_R + P.CLEAR, cx = P.LEN - rr, cz = P.BASE + P.MIX_H - P.MIX_FRONT_R;
+    const a1 = Math.acos((rr - P.END_LIP) / rr), n = 32;
+    const pts = Array.from({ length: n + 1 }, (_, i) => [cx + rr * Math.cos((a1 * i) / n), cz + rr * Math.sin((a1 * i) / n)]);
+    pts.push([P.LEN - P.END_LIP, P.END_TOP], [P.LEN + 0.5, P.END_TOP], [P.LEN + 0.5, cz]);
+    return pf.xz(pts, ym1 - ym0, ym0);
+  }
+  // What TIP_ROUND cuts off the tip: a round that touches its end face and the outside of the stop.
+  function tip_round(lowY) {
+    const r = P.TIP_ROUND, xt = P.LEN - P.END_LIP, x = xt + r, E = P.END_ROUND, top = P.OUT_H + 1;
+    const flat = x <= EX, z = flat ? P.END_TOP - r : EZ + Math.sqrt((E - r) ** 2 - (x - EX) ** 2);
+    const a1 = flat ? Math.PI / 2 : Math.atan2(z - EZ, x - EX), n = 24, e = 0.02;
+    const pts = [[xt - e, top], [xt - e, z]];
+    for (let i = 0; i <= n; i++) {
+      const a = Math.PI + ((a1 - Math.PI) * i) / n;
+      pts.push([x + r * Math.cos(a), z + r * Math.sin(a)]);
+    }
+    const q = [x + (r + e) * Math.cos(a1), z + (r + e) * Math.sin(a1)];
+    pts.push(q, [q[0], top]);
+    const y = Math.max(ym0, lowY(xt));
+    return pf.xz(pts, P.OUT_D - 2 * y, y);
   }
 
   function build() {
@@ -172,42 +218,56 @@ function pfModel(P, pf) {
         pf.sphere(R, 64).translate(i ? P.TOTAL_LEN - R : R, j ? P.OUT_D - R : R, k ? P.OUT_H - R : R)))))
       : box(0, 0, 0, P.TOTAL_LEN, P.OUT_D, P.OUT_H);
     const cuts = [
-      Manifold.extrude(outline(P.CLEAR, -1, P.LEN), zt - zf).translate(0, 0, zf),
-      Manifold.extrude(outline(P.CLEAR - P.LIP, -1, P.LEN), P.OUT_H - zt + 2).translate(0, 0, zt - 1)];
-    const lip_end = P.TOTAL_LEN - (P.OUT_H - P.END_H) - P.LIP_SLOPE_GAP;
-    cuts.push(box(-1, y0, zt, P.LIP_FREE, y1, P.OUT_H + 1), box(lip_end, y0, zt, P.LEN, y1, P.OUT_H + 1));
+      Manifold.extrude(outline(P.CLEAR, P.END_CORNER_R, -1, P.LEN), zt - zf).translate(0, 0, zf),
+      Manifold.extrude(outline(P.CLEAR - P.LIP, P.END_CORNER_R, -1, P.LEN, true), P.OUT_H - zt + 2).translate(0, 0, zt - 1)];
+    // The lips stop before the end stop, where the cavity goes on up.
+    const lip_end = P.LIP_END;
+    cuts.push(box(-1, y0, zt, P.LIP_FREE, y1, P.OUT_H + 1),
+      Manifold.extrude(outline(P.CLEAR, P.END_CORNER_R, -1, P.LEN), P.OUT_H - zt + 2).translate(0, 0, zt - 1)
+        .intersect(box(lip_end, -1, zt - 1, P.LEN + 1, P.OUT_D + 1, P.OUT_H + 1)));
     part = part.subtract(U(cuts));
 
     if (P.FILL > 0) {
-      const slab = Manifold.extrude(outline(P.CLEAR, -1, P.LEN), P.FILL).translate(0, 0, zt - P.FILL);
+      // The slab goes 0.05 mm into the wall, so no hairline gap stays between them.
+      const slab = Manifold.extrude(outline(P.CLEAR + 0.05, 0, -1, P.LEN), P.FILL).translate(0, 0, zt - P.FILL);
       const z3 = (z) => ([x, y]) => [x, y, z];
-      const core = pf.loft(loop2(outline_edges(P.CLEAR - P.LIP + P.FILL, -1, P.LEN)).map(z3(zt - P.FILL)),
-        loop2(outline_edges(P.CLEAR - P.LIP, -1, P.LEN)).map(z3(zt)));
-      part = part.add(slab.subtract(core).intersect(box(P.LIP_FREE, -1, zt - P.FILL - 1, lip_end, P.OUT_D + 1, zt + 1)));
+      const core = pf.loft(loop2(outline_edges(P.CLEAR - P.LIP + P.FILL, -1, P.LEN, true)).map(z3(zt - P.FILL)),
+        loop2(outline_edges(P.CLEAR - P.LIP, -1, P.LEN, true)).map(z3(zt)));
+      // The core and the slab end at the same height, so clear the opening there: a film would stay.
+      const film = Manifold.extrude(outline(P.CLEAR - P.LIP, 0, -1, P.LEN, true), 1).translate(0, 0, zt - 0.01);
+      part = part.add(slab.subtract(core).subtract(film).intersect(box(P.LIP_FREE, -1, zt - P.FILL - 1, lip_end, P.OUT_D + 1, zt + 1)));
     }
 
-    const top = P.OUT_H + 10;
-    if (P.END_TRI > 0) {
-      const yb0 = y0 + P.BOW, yb1 = y1 - P.BOW;
-      const prof = [[yb0, P.OUT_H], [yb0 + P.END_TRI, P.END_H], [yb1 - P.END_TRI, P.END_H], [yb1, P.OUT_H], [yb1, top], [yb0, top]];
-      part = part.subtract(pf.yz(prof, P.END + 2, P.LEN - 1));
-    } else {
-      const wedge = [[P.TOTAL_LEN + 1, P.END_H - 1], [P.TOTAL_LEN + 1, top], [P.TOTAL_LEN - (top - P.END_H), top]];
-      part = part.subtract(pf.xz(wedge, P.OUT_D + 2, -1));
+    const top = P.OUT_H + 10, X = P.TOTAL_LEN, e = outline_edges(P.CLEAR, -1, P.LEN);
+    if (slope) part = part.subtract(pf.xz([...slope, [X + 1, P.END_TOP], [X + 1, top], [slope[0][0], top]], P.OUT_D + 2, -1));
+    if (wedge) {
+      part = part.subtract(pf.xz([[X + 1, P.END_H - 1], [X + 1, top], [X - (top - P.END_H), top]], P.OUT_D + 2, -1));
+      if (P.END_LIP_W > 0) part = part.add(box(P.LEN, ym0, P.END_H - 1, X, ym1, P.END_TOP));
+    } else if (P.END_H < P.END_TOP) {
+      // The stop dips to END_H between the walls and the end lip, down and up along S curves.
+      const ya = y0 + P.BOW + P.END_CORNER_R, yb = y1 - P.BOW - P.END_CORNER_R, n = 32;
+      const s = Array.from({ length: n + 1 }, (_, i) => [(P.END_TRI * i) / n, P.END_TOP - ((P.END_TOP - P.END_H) * (1 - Math.cos((Math.PI * i) / n))) / 2]);
+      for (const [a, b] of P.END_LIP_W > 0 ? [[ya, ym0], [ym1, yb]] : [[ya, yb]]) {
+        const prof = [[a, top], ...s.map(([u, z]) => [a + u, z]), ...s.slice().reverse().map(([u, z]) => [b - u, z]), [b, top]];
+        part = part.subtract(pf.yz(prof, P.END + 2, P.LEN - 1));
+      }
     }
+    if (P.END_LIP_W > 0) part = part.add(end_lip());
+    if (P.END_ROUND > 0) part = part.subtract(box(EX, -1, EZ, X + 1, P.OUT_D + 1, P.OUT_H + 1)
+      .subtract(pf.xz(CrossSection.circle(P.END_ROUND, 288).translate([EX, EZ]), P.OUT_D + 4, -2)));
+    if (P.END_LIP_W > 0 && P.TIP_ROUND > 0) part = part.subtract(tip_round(sideY(e[0])));
 
-    // ROUND on the edges round_edges() picks after the outer box: the wall tops by the open end
-    // and the stop, the top and bottom edges of each lip end, and the end stop's cut edges.
+    // ROUND on the edges round_edges() picks after the outer box: the inner wall tops by the open
+    // end, the lip ends, and the outer edges of the walls down to the stop and round it.
     if (R > 0) part = part.subtract(U(round_edges(lip_end)));
 
-    // Floor fillets along both walls, bent to follow them, and the fillet at the end stop.
-    const e = outline_edges(P.CLEAR, -1, P.LEN);
+    // Floor fillets along both walls, bent to follow them, and the same fillet along the end stop.
     const lowY = sideY(e[0]), highY = sideY(e[2]);
     const strip = pf.yz(filletYZ(P.FILLET, zf), P.LEN, 0).refineToLength(4);
     const lowF = strip.warp((v) => { v[1] += lowY(v[0]); });
     const highF = strip.mirror([0, 1, 0]).warp((v) => { v[1] += highY(v[0]); });
-    const endF = pf.xz(filletYZ(P.END_FILLET, zf).map(([u, z]) => [P.LEN - u, z]), P.IN_D, y0);
-    part = U([part, lowF, highF, endF, ...endFilletRun(lowY)]);
+    const endF = pf.xz(filletYZ(P.FILLET, zf).map(([u, z]) => [P.LEN - u, z]), P.IN_D, y0);
+    part = U([part, lowF, highF, endF, ...cornerFillets(lowY)]);
     // Drop slivers of no volume that a cutter can leave where it ends on an open edge.
     part = Manifold.compose(part.decompose().filter((c) => c.volume() > 0.01));
 
@@ -224,7 +284,18 @@ function pfModel(P, pf) {
 
   function device() {
     const y0 = P.WALL + P.CLEAR, x1 = P.LEN - P.CLEAR, x0 = x1 - P.MIX_D, z0 = P.BASE + P.FOOT_H;
-    const body = Manifold.extrude(outline(0, x0), P.MIX_H - P.FOOT_H).translate(0, 0, z0);
+    const h = P.MIX_H - P.FOOT_H, zt = z0 + h, r = P.MIX_FRONT_R;
+    let body = Manifold.extrude(outline(0, P.MIX_CORNER_R, x0), h).translate(0, 0, z0);
+    // The round front edge, which sits under the end lip.
+    if (r > 0) body = body.subtract(box(x1 - r, -1, zt - r, x1 + 1, P.OUT_D + 1, zt + 1)
+      .subtract(pf.xz(CrossSection.circle(r, 144).translate([x1 - r, zt - r]), P.OUT_D + 4, -2)));
+    // The raised jack section at the rear, with its slope.
+    const d = P.MIX_REAR_H - P.MIX_H;
+    if (P.MIX_REAR_D > 0 && d > 0) {
+      const xr = x0 + P.MIX_REAR_D;
+      body = body.add(pf.xz([[x0, zt - 1], [xr, zt - 1], [xr, zt], [xr - d, zt + d], [x0, zt + d]], P.OUT_D + 4, -2)
+        .intersect(Manifold.extrude(outline(0, 0, x0), P.BASE + P.MIX_REAR_H + 1)));
+    }
     const feet = [x0 + 15, x1 - 15].flatMap((fx) => [y0 + 15, y0 + P.MIX_W - 15].map((fy) =>
       pf.cyl(6, Math.max(P.FOOT_H, 0.01), P.BASE, 32).translate(fx, fy, 0)));
     return U([body, ...feet]);

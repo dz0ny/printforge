@@ -3,7 +3,8 @@
 Usage: `python3 site.py <projects dir> <out dir> [--repo URL]`.
 For each <project>/<stem>.web.js it exports <out>/<project>/index.html with export_web.py, builds the
 model once in Node (test_web.mjs fails on a broken part), and copies <project>/views/preview.png,
-which `uv run preview.py <stem>.step` renders. The landing page lists them from site.html, with
+which `uv run preview.py <stem>.step` renders. When a port no longer matches its .py, the site gets the
+committed <project>/web/ page instead, with a warning, so one stale port does not hold back the others. The landing page lists them from site.html, with
 each model's first docstring line, its part and setting counts and its assembled size.
 """
 import argparse
@@ -16,8 +17,6 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "configurator"))
-from printforge_configurator import parse_model  # noqa: E402
 
 
 def summary(model):
@@ -25,6 +24,22 @@ def summary(model):
     doc = ast.get_docstring(ast.parse(model.read_text(encoding="utf-8"))) or model.stem
     line = doc.strip().splitlines()[0].rstrip(".")
     return line.split(", made with")[0]
+
+
+def build_page(model, dest, sizes):
+    """Export and test one model. Raise CalledProcessError when the port does not build."""
+    subprocess.run([sys.executable, str(HERE / "export_web.py"), str(model), "--out", str(dest / "index.html")], check=True)
+    test_page(model, dest, sizes)
+
+
+def test_page(model, dest, sizes):
+    subprocess.run(["node", str(HERE / "test_web.mjs"), str(dest / f"{model.stem}.bundle.mjs"), "--json", str(sizes)], check=True)
+
+
+def bundle_settings(bundle):
+    """Return how many settings a built page shows, from its PF_SETTINGS line."""
+    line = next(x for x in bundle.read_text(encoding="utf-8").splitlines() if x.startswith("const PF_SETTINGS = "))
+    return sum(len(g["params"]) for g in json.loads(line.removeprefix("const PF_SETTINGS = ").rstrip(";")))
 
 
 def mm(v):
@@ -44,17 +59,25 @@ def main():
         proj = port.parent
         model = port.with_name(port.name.replace(".web.js", ".py"))
         dest = out / proj.name
-        subprocess.run([sys.executable, str(HERE / "export_web.py"), str(model), "--out", str(dest / "index.html")], check=True)
         sizes = dest / "sizes.json"
-        subprocess.run(["node", str(HERE / "test_web.mjs"), str(dest / f"{model.stem}.bundle.mjs"), "--json", str(sizes)], check=True)
+        try:
+            build_page(model, dest, sizes)
+        except subprocess.CalledProcessError:
+            saved = proj / "web"
+            if not (saved / "index.html").exists():
+                raise
+            print(f"::warning::{port.name} does not build with {model.name}; the site gets the committed "
+                  f"{proj.name}/web/ page. Update the port.", flush=True)
+            for name in ("index.html", f"{model.stem}.bundle.mjs"):
+                shutil.copyfile(saved / name, dest / name)
+            test_page(model, dest, sizes)
         info = json.loads(sizes.read_text())
         sizes.unlink()
         preview = proj / "views" / "preview.png"
         if preview.exists():
             shutil.copyfile(preview, dest / "preview.png")
-        groups, _ = parse_model(model)
         items.append({"slug": proj.name, "title": summary(model), "parts": len(info["parts"]),
-                      "settings": sum(len(g["params"]) for g in groups), "size": info["size"],
+                      "settings": bundle_settings(dest / f"{model.stem}.bundle.mjs"), "size": info["size"],
                       "preview": preview.exists()})
 
     # Rows of three; a last row of two or one spreads wider.
