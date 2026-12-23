@@ -247,18 +247,30 @@ function pfParams(over = {}) {
   P.SIEVE_PLAY = ("SIEVE_PLAY" in over) ? over.SIEVE_PLAY : 0.3;
   P.RIB_W = ("RIB_W" in over) ? over.RIB_W : 3.0;
   P.RIB_D = ("RIB_D" in over) ? over.RIB_D : 3.0;
+  P.RIB_LEAN = ("RIB_LEAN" in over) ? over.RIB_LEAN : 45.0;
   P.ROD_SQ = ("ROD_SQ" in over) ? over.ROD_SQ : 6.0;
   P.RACK_PITCH = ("RACK_PITCH" in over) ? over.RACK_PITCH : 3.0;
   P.RACK_DEPTH = ("RACK_DEPTH" in over) ? over.RACK_DEPTH : 1.3;
   P.STENCIL_T = ("STENCIL_T" in over) ? over.STENCIL_T : (6 * P.LAYER);
   P.STENCIL_PLAY = ("STENCIL_PLAY" in over) ? over.STENCIL_PLAY : 0.3;
-  P.COLLAR_W = ("COLLAR_W" in over) ? over.COLLAR_W : (3 * P.LINE);
+  P.COLLAR_W = ("COLLAR_W" in over) ? over.COLLAR_W : 1.0;
   P.STENCIL = ("STENCIL" in over) ? over.STENCIL : 0;
-  P.SHAPE_W = ("SHAPE_W" in over) ? over.SHAPE_W : 46.0;
+  P.SHAPE_W = ("SHAPE_W" in over) ? over.SHAPE_W : 50.0;
   P.BRIDGE = ("BRIDGE" in over) ? over.BRIDGE : 1.6;
-  P.EAR_L = ("EAR_L" in over) ? over.EAR_L : 10.0;
-  P.EAR_W = ("EAR_W" in over) ? over.EAR_W : 34.0;
-  P.EAR_H = ("EAR_H" in over) ? over.EAR_H : 5.0;
+  P.EAR_L = ("EAR_L" in over) ? over.EAR_L : 6.0;
+  P.EAR_W = ("EAR_W" in over) ? over.EAR_W : 20.0;
+  P.EAR_H = ("EAR_H" in over) ? over.EAR_H : 0.0;
+  P.SNAP_BEAD = ("SNAP_BEAD" in over) ? over.SNAP_BEAD : 0.64;
+  P.SNAP_Z = ("SNAP_Z" in over) ? over.SNAP_Z : (50 * P.LAYER);
+  P.SNAP_FLAT = ("SNAP_FLAT" in over) ? over.SNAP_FLAT : 0.32;
+  P.SNAP_TAB_W = ("SNAP_TAB_W" in over) ? over.SNAP_TAB_W : 12.0;
+  P.GUIDE_H = ("GUIDE_H" in over) ? over.GUIDE_H : (20 * P.LAYER);
+  P.SNAP_ROOT = ("SNAP_ROOT" in over) ? over.SNAP_ROOT : 0.8;
+  P.SNAP_SLOT = ("SNAP_SLOT" in over) ? over.SNAP_SLOT : 1.2;
+  P.BOT_WALL = ("BOT_WALL" in over) ? over.BOT_WALL : 2.25;
+  P.KEY_W = ("KEY_W" in over) ? over.KEY_W : 4.0;
+  P.KEY_D = ("KEY_D" in over) ? over.KEY_D : 1.1;
+  P.KEY_H = ("KEY_H" in over) ? over.KEY_H : (20 * P.LAYER);
   P.LUG_H = ("LUG_H" in over) ? over.LUG_H : 2.4;
   P.LUG_D = ("LUG_D" in over) ? over.LUG_D : 1.0;
   P.LUG_A = ("LUG_A" in over) ? over.LUG_A : 20.0;
@@ -267,14 +279,14 @@ function pfParams(over = {}) {
   P.BAY_WALL = ("BAY_WALL" in over) ? over.BAY_WALL : 4.0;
   P.DETENT = ("DETENT" in over) ? over.DETENT : 0.3;
   P.DROP_H = ("DROP_H" in over) ? over.DROP_H : 20.0;
-  P.STROKE = ("STROKE" in over) ? over.STROKE : 10.0;
+  P.STROKE = ("STROKE" in over) ? over.STROKE : 21.0;
   P.ROD_PLAY = ("ROD_PLAY" in over) ? over.ROD_PLAY : 0.3;
   P.LID_T = ("LID_T" in over) ? over.LID_T : (16 * P.LAYER);
   P.LID_PLUG = ("LID_PLUG" in over) ? over.LID_PLUG : 6.0;
   P.LID_FIT = ("LID_FIT" in over) ? over.LID_FIT : 0.2;
   P.POUR_ANGLE = ("POUR_ANGLE" in over) ? over.POUR_ANGLE : 140.0;
   P.LID_R = ("LID_R" in over) ? over.LID_R : 1.0;
-  P.HUB_D = ("HUB_D" in over) ? over.HUB_D : 14.0;
+  P.HUB_D = ("HUB_D" in over) ? over.HUB_D : 15.0;
   P.HUB_DOWN = ("HUB_DOWN" in over) ? over.HUB_DOWN : 9.0;
   P.SEAT_DEPTH = ("SEAT_DEPTH" in over) ? over.SEAT_DEPTH : (8 * P.LAYER);
   P.SPRING_PLAY = ("SPRING_PLAY" in over) ? over.SPRING_PLAY : 1.0;
@@ -285,14 +297,22 @@ function pfParams(over = {}) {
   P.TONGUE_T = ("TONGUE_T" in over) ? over.TONGUE_T : (2 * P.LINE);
   P.TONGUE_L = ("TONGUE_L" in over) ? over.TONGUE_L : 12.0;
   P.TONGUE_W = ("TONGUE_W" in over) ? over.TONGUE_W : 4.5;
-  P.TONGUE_BITE = ("TONGUE_BITE" in over) ? over.TONGUE_BITE : 1.0;
-  P.TONGUE_FLEX = ("TONGUE_FLEX" in over) ? over.TONGUE_FLEX : 1.2;
+  P.TONGUE_BITE = ("TONGUE_BITE" in over) ? over.TONGUE_BITE : 0.7;
+  P.TONGUE_FLEX = ("TONGUE_FLEX" in over) ? over.TONGUE_FLEX : 1.6;
   P.TONGUE_ROOT = ("TONGUE_ROOT" in over) ? over.TONGUE_ROOT : 2.0;
   P.ROOT_R = ("ROOT_R" in over) ? over.ROOT_R : 1.0;
   P.TOOTH_MU = ("TOOTH_MU" in over) ? over.TOOTH_MU : 0.3;
   P.PETG_E = ("PETG_E" in over) ? over.PETG_E : 2000.0;
   P.PETG_G = ("PETG_G" in over) ? over.PETG_G : (P.PETG_E / 2.7);
   P.SIEVE_LOAD = ("SIEVE_LOAD" in over) ? over.SIEVE_LOAD : 1.0;
+  P.PULL_KNOB = ("PULL_KNOB" in over) ? over.PULL_KNOB : true;
+  P.KNOB_D = ("KNOB_D" in over) ? over.KNOB_D : 40.0;
+  P.KNOB_HEAD = ("KNOB_HEAD" in over) ? over.KNOB_HEAD : (20 * P.LAYER);
+  P.NECK_D = ("NECK_D" in over) ? over.NECK_D : 13.0;
+  P.NECK_H = ("NECK_H" in over) ? over.NECK_H : 15.0;
+  P.KNOB_SOCKET = ("KNOB_SOCKET" in over) ? over.KNOB_SOCKET : 8.0;
+  P.KNOB_FIT = ("KNOB_FIT" in over) ? over.KNOB_FIT : 0.1;
+  P.PIN_D = ("PIN_D" in over) ? over.PIN_D : 2.0;
   P.PRINT_SPRING = ("PRINT_SPRING" in over) ? over.PRINT_SPRING : true;
   P.PRELOAD = ("PRELOAD" in over) ? over.PRELOAD : 2.5;
   P.TS_TURNS = ("TS_TURNS" in over) ? over.TS_TURNS : 3;
@@ -329,9 +349,11 @@ function pfParams(over = {}) {
   P.CAP_DROP = ("CAP_DROP" in over) ? over.CAP_DROP : 0.5;
   P.GROOVE_FLOOR = ("GROOVE_FLOOR" in over) ? over.GROOVE_FLOOR : (P.LOCK_Z - P.CAP_DROP);
   P.GROOVE_H = ("GROOVE_H" in over) ? over.GROOVE_H : (((P.LUG_H + P.CAP_DROP) + P.DETENT) + 0.2);
-  P.COLLAR_H = ("COLLAR_H" in over) ? over.COLLAR_H : ((P.LOCK_Z + P.LUG_H) + 2.0);
+  P.COLLAR_H = ("COLLAR_H" in over) ? over.COLLAR_H : (((P.SNAP_Z + (P.SNAP_FLAT / 2)) + P.SNAP_BEAD) + (3 * P.LAYER));
   P.BAY_H = ("BAY_H" in over) ? over.BAY_H : ((P.GROOVE_FLOOR + P.GROOVE_H) + 2.0);
-  P.STENCIL_TOP = ("STENCIL_TOP" in over) ? over.STENCIL_TOP : (P.COLLAR_H - P.CAP_DROP);
+  P.STENCIL_TOP = ("STENCIL_TOP" in over) ? over.STENCIL_TOP : P.COLLAR_H;
+  P.BOT_H = ("BOT_H" in over) ? over.BOT_H : (((P.SNAP_Z + (P.SNAP_FLAT / 2)) + P.SNAP_BEAD) + 2.0);
+  P.EAR_IN = ("EAR_IN" in over) ? over.EAR_IN : (((P.HOP_D / 2) + P.GRIP_PROUD) + 1.0);
   P.BODY_Z = ("BODY_Z" in over) ? over.BODY_Z : (P.STENCIL_TOP + P.DROP_H);
   P.BAY_ANGLES = ("BAY_ANGLES" in over) ? over.BAY_ANGLES : Array.from({ length: 3 }, (_, k) => (90.0 + (120.0 * k)));
   P.HUB_BOT = ("HUB_BOT" in over) ? over.HUB_BOT : (P.HOP_H - P.LID_PLUG);
@@ -341,23 +363,32 @@ function pfParams(over = {}) {
   P.TRAVEL = ("TRAVEL" in over) ? over.TRAVEL : P.STROKE;
   P.SIEVE_REST = ("SIEVE_REST" in over) ? over.SIEVE_REST : P.TRAVEL;
   P.CARRIER_D = ("CARRIER_D" in over) ? over.CARRIER_D : ((P.ROD_D + (2 * P.ROD_PRESS)) + ((2 * 4) * P.LINE));
-  P.CARRIER_H = ("CARRIER_H" in over) ? over.CARRIER_H : 8.0;
+  P.COLLAR_T = ("COLLAR_T" in over) ? over.COLLAR_T : 2.0;
   P.CARRIER_TOP = ("CARRIER_TOP" in over) ? over.CARRIER_TOP : (P.HUB_LOW - 0.05);
   P.ROD_BOT = ("ROD_BOT" in over) ? over.ROD_BOT : (P.CARRIER_TOP - P.SOCKET);
   P.BTN_Z = ("BTN_Z" in over) ? over.BTN_Z : (P.LID_TOP + P.STROKE);
   P.CEIL_Z = ("CEIL_Z" in over) ? over.CEIL_Z : (P.BTN_Z + P.BTN_CAV);
   P.ROD_TOP = ("ROD_TOP" in over) ? over.ROD_TOP : (P.CEIL_Z + P.SOCKET);
+  P.TOP_SOCKET = ("TOP_SOCKET" in over) ? over.TOP_SOCKET : P.SOCKET;
+  if (P.PULL_KNOB) {
+    P.BTN_D = ("BTN_D" in over) ? over.BTN_D : P.NECK_D;
+    P.TOP_SOCKET = ("TOP_SOCKET" in over) ? over.TOP_SOCKET : P.KNOB_SOCKET;
+    P.ROD_TOP = ("ROD_TOP" in over) ? over.ROD_TOP : (P.BTN_Z + P.KNOB_SOCKET);
+  }
+  P.PIN_Z = ("PIN_Z" in over) ? over.PIN_Z : (P.ROD_TOP - (P.TOP_SOCKET / 2));
   P.SPRING_REST = ("SPRING_REST" in over) ? over.SPRING_REST : (P.CEIL_Z - (P.LID_TOP - P.SEAT_DEPTH));
   P.SPRING_PRESSED = ("SPRING_PRESSED" in over) ? over.SPRING_PRESSED : (P.SPRING_REST - P.STROKE);
   P.TIP_Z = ("TIP_Z" in over) ? over.TIP_Z : ((P.LID_TOP - P.TONGUE_ROOT) - P.TONGUE_L);
-  P.RACK_Z0 = ("RACK_Z0" in over) ? over.RACK_Z0 : ((P.TIP_Z - P.ROD_BOT) - 3.0);
+  P.NUB_HALF = ("NUB_HALF" in over) ? over.NUB_HALF : (((P.ROD_PLAY + P.TONGUE_BITE) * (P.RACK_PITCH / 2)) / P.RACK_DEPTH);
+  P.TONGUE_LEVER = ("TONGUE_LEVER" in over) ? over.TONGUE_LEVER : (P.TONGUE_L - P.NUB_HALF);
+  P.RACK_Z0 = ("RACK_Z0" in over) ? over.RACK_Z0 : (((P.TIP_Z + P.NUB_HALF) - (1.5 * P.RACK_PITCH)) - P.ROD_BOT);
   P.RACK_TEETH = ("RACK_TEETH" in over) ? over.RACK_TEETH : Math.trunc(Math.round(((P.STROKE + 6.0) / P.RACK_PITCH)));
   P.RACK_L = ("RACK_L" in over) ? over.RACK_L : (P.RACK_TEETH * P.RACK_PITCH);
   P.BED = ("BED" in over) ? over.BED : 256.0;
   return P;
 }
 
-const PF_SETTINGS = [{"title": "Body: one tube with the stencil at the bottom, then the drop chamber and the cocoa cup", "icon": "🫙", "params": [{"name": "HOP_H", "value": 80.0, "type": "number", "description": "Tube height above the cup's lowest point.", "min": 40, "max": 130}]}, {"title": "Grip", "icon": "✋", "params": [{"name": "GRIP_RIBS", "value": 12, "type": "number", "description": "Number of vertical grip ribs: round rods half sunk into the tube wall.", "min": 0, "max": 24}]}, {"title": "Sieve: the floor of the cocoa cup, with fine holes that are vertical in the print", "icon": "🕳️", "params": [{"name": "SIEVE_D", "value": 60.0, "type": "number", "description": "Cocoa cup outside diameter, which slides in the body bore.", "min": 30, "max": 62}, {"name": "SIEVE_HOLE", "value": 0.8, "type": "number", "description": "Hole diameter, 0.8 for cocoa and 0.6 to 0.7 for cinnamon.", "min": 0.6, "max": 1.2}]}, {"title": "Cocoa cup wall and its play in the body bore", "icon": "🧺", "params": [{"name": "SKIRT_H", "value": 30.0, "type": "number", "description": "Cup wall above the sieve floor, for a fill of 20 to 25 mm.", "min": 10, "max": 32}, {"name": "SIEVE_PLAY", "value": 0.3, "type": "number", "description": "Clearance per side of the cup in the body bore.", "min": 0.15, "max": 0.6}]}, {"title": "Rod and rack: the tapper", "icon": "🦷", "params": [{"name": "RACK_PITCH", "value": 3.0, "type": "number", "description": "Tooth pitch along the rod, one tap per tooth, longer for a gentler flank.", "min": 1, "max": 4}]}, {"title": "Stencil: a disc with a grip flange and a collar that goes up into the body bore from below", "icon": "🖼️", "params": [{"name": "STENCIL_PLAY", "value": 0.3, "type": "number", "description": "Clearance per side of the collar in the bore.", "min": 0.15, "max": 0.6}, {"name": "STENCIL", "value": 0, "type": "choice", "description": "Stencil shape.", "options": ["heart", "the year 2027", "bear", "smiling face", "euro sign"], "min": 0, "max": 4}, {"name": "SHAPE_W", "value": 46.0, "type": "number", "description": "Heart width, 26 mm from the centre to its lobes; the other shapes reach as far.", "min": 36, "max": 48}]}, {"title": "Drop chamber, so the hole pattern mixes into an even cloud of cocoa", "icon": "🌫️", "params": [{"name": "DROP_H", "value": 20.0, "type": "number", "description": "Height between the stencil lip and the sieve at full press.", "min": 8, "max": 40}]}, {"title": "Lid and button travel", "icon": "🔘", "params": [{"name": "STROKE", "value": 10.0, "type": "number", "description": "Button travel.", "min": 7, "max": 12}, {"name": "ROD_PLAY", "value": 0.3, "type": "number", "description": "Clearance per side of the rod in the square guide of the lid.", "min": 0.15, "max": 0.6}, {"name": "LID_FIT", "value": 0.2, "type": "number", "description": "Clearance per side of the lid plug in the tube.", "min": 0.05, "max": 0.5}, {"name": "POUR_ANGLE", "value": 140.0, "type": "number", "description": "Pour opening in the lid: an arc between the button and the plug, on the -X side.", "min": 0, "max": 220}]}, {"title": "Lid hub and spring seat", "icon": "🧲", "params": [{"name": "SPRING_PLAY", "value": 1.0, "type": "number", "description": "Clearance per side around the spring in the seat and the button skirt.", "min": 0.3, "max": 2}]}, {"title": "Striker tongue: a finger in the lid hub that the rack clicks past", "icon": "👅", "params": [{"name": "TONGUE_L", "value": 12.0, "type": "number", "description": "Tongue length from its root to the tip, long so the root bends little.", "min": 6, "max": 16}, {"name": "TONGUE_BITE", "value": 1.0, "type": "number", "description": "Reach of the tip into the teeth, which is the bend per tooth.", "min": 0.3, "max": 1.2}]}, {"title": "Spring: a printed tube spring or a bought metal spring", "icon": "🌀", "params": [{"name": "PRINT_SPRING", "value": true, "type": "bool", "description": "Print the tube spring, or use a bought metal spring.", "min": 0, "max": 1}, {"name": "PRELOAD", "value": 2.5, "type": "number", "description": "Spring compression at rest, against rattle and for the return over the last tooth.", "min": 2, "max": 4}, {"name": "TS_COIL", "value": 2.0, "type": "number", "description": "Coil height between two slots, stiffer when taller.", "min": 1.8, "max": 3}, {"name": "TS_SLOT", "value": 1.7, "type": "number", "description": "Slot height, which each coil gives as travel.", "min": 1.5, "max": 2.5}]}, {"title": "Bought metal spring, when PRINT_SPRING is off", "icon": "🔩", "params": [{"name": "METAL_OD", "value": 19.0, "type": "number", "description": "Outside diameter, for wire of 0.8 to 1 mm, so it goes over the lid hub.", "min": 18, "max": 22}, {"name": "METAL_L", "value": 32.0, "type": "number", "description": "Free length.", "min": 24, "max": 40}, {"name": "METAL_SOLID", "value": 10.0, "type": "number", "description": "Fully compressed length.", "min": 4, "max": 16}]}];
+const PF_SETTINGS = [{"title": "Body: one tube with the stencil at the bottom, then the drop chamber and the cocoa cup", "icon": "🫙", "params": [{"name": "HOP_H", "value": 80.0, "type": "number", "description": "Tube height above the cup's lowest point.", "min": 40, "max": 130}]}, {"title": "Grip", "icon": "✋", "params": [{"name": "GRIP_RIBS", "value": 12, "type": "number", "description": "Number of vertical grip ribs: round rods half sunk into the tube wall.", "min": 0, "max": 24}]}, {"title": "Sieve: the floor of the cocoa cup, with fine holes that are vertical in the print", "icon": "🕳️", "params": [{"name": "SIEVE_D", "value": 60.0, "type": "number", "description": "Cocoa cup outside diameter, which slides in the body bore.", "min": 30, "max": 62}, {"name": "SIEVE_HOLE", "value": 0.8, "type": "number", "description": "Hole diameter, 0.8 for cocoa and 0.6 to 0.7 for cinnamon.", "min": 0.6, "max": 1.2}]}, {"title": "Cocoa cup wall and its play in the body bore", "icon": "🧺", "params": [{"name": "SKIRT_H", "value": 30.0, "type": "number", "description": "Cup wall above the sieve floor, for a fill of 20 to 25 mm.", "min": 10, "max": 32}, {"name": "SIEVE_PLAY", "value": 0.3, "type": "number", "description": "Clearance per side of the cup in the body bore.", "min": 0.15, "max": 0.6}]}, {"title": "Carrier: three ribs from the cup wall up and in, which meet under the rod", "icon": "🔺", "params": [{"name": "RIB_LEAN", "value": 45.0, "type": "number", "description": "Rib lean from vertical: a steeper rib is longer, and over 45 it needs supports.", "min": 25, "max": 45}]}, {"title": "Rod and rack: the tapper", "icon": "🦷", "params": [{"name": "RACK_PITCH", "value": 3.0, "type": "number", "description": "Tooth pitch along the rod, one tap per tooth, longer for a gentler flank.", "min": 1, "max": 4}]}, {"title": "Stencil: a disc with a grip flange and a collar that goes up into the body bore from below", "icon": "🖼️", "params": [{"name": "STENCIL_PLAY", "value": 0.3, "type": "number", "description": "Clearance per side of the collar in the bore.", "min": 0.15, "max": 0.6}, {"name": "COLLAR_W", "value": 1.0, "type": "number", "description": "Collar wall: 2 lines with 0.1 to spare for the mesh facets, thin so its snap tabs flex.", "min": 0.9, "max": 3}, {"name": "STENCIL", "value": 0, "type": "choice", "description": "Stencil shape.", "options": ["heart", "the year 2027", "bear", "smiling face", "euro sign"], "min": 0, "max": 4}, {"name": "SHAPE_W", "value": 50.0, "type": "number", "description": "Heart width, 28 mm from the centre to its lobes, 0.7 mm inside the collar; the other shapes reach as far.", "min": 36, "max": 50}, {"name": "EAR_L", "value": 6.0, "type": "number", "description": "Reach of the two grip ears past the flange, to pull the stencil off.", "min": 4, "max": 12}, {"name": "EAR_W", "value": 20.0, "type": "number", "description": "Ear width, a finger wide.", "min": 14, "max": 36}, {"name": "EAR_H", "value": 0.0, "type": "number", "description": "Height of a raised lip on each ear, outside the body. 0 leaves the ears flat.", "min": 0, "max": 8}]}, {"title": "Snap fit of the stencil: push it straight up into the body bottom until it clicks, pull the ears to take it off", "icon": "🫰", "params": [{"name": "SNAP_BEAD", "value": 0.64, "type": "number", "description": "Bead on each snap tab, out from the collar. Less the play, it is the bite in the body groove.", "min": 0.4, "max": 0.9}]}, {"title": "Drop chamber, so the hole pattern mixes into an even cloud of cocoa", "icon": "🌫️", "params": [{"name": "DROP_H", "value": 20.0, "type": "number", "description": "Height between the stencil lip and the sieve at full press.", "min": 8, "max": 40}]}, {"title": "Lid and button travel", "icon": "🔘", "params": [{"name": "STROKE", "value": 21.0, "type": "number", "description": "Knob or button travel. With the knob, a whole number of teeth, so the tongue rests in a valley at both stops.", "min": 6, "max": 24}, {"name": "ROD_PLAY", "value": 0.3, "type": "number", "description": "Clearance per side of the rod in the square guide of the lid.", "min": 0.15, "max": 0.6}, {"name": "LID_FIT", "value": 0.2, "type": "number", "description": "Clearance per side of the lid plug in the tube.", "min": 0.05, "max": 0.5}, {"name": "POUR_ANGLE", "value": 140.0, "type": "number", "description": "Pour opening in the lid: an arc between the button and the plug, on the -X side.", "min": 0, "max": 220}]}, {"title": "Lid hub and spring seat", "icon": "🧲", "params": [{"name": "SPRING_PLAY", "value": 1.0, "type": "number", "description": "Clearance per side around the spring in the seat and the button skirt.", "min": 0.3, "max": 2}]}, {"title": "Striker tongue: a finger in the lid hub that the rack clicks past", "icon": "👅", "params": [{"name": "TONGUE_L", "value": 12.0, "type": "number", "description": "Tongue length from its root to the tip, long so the root bends little.", "min": 6, "max": 16}, {"name": "TONGUE_BITE", "value": 0.7, "type": "number", "description": "Reach of the tip into the teeth, which is the bend per tooth.", "min": 0.3, "max": 1.2}]}, {"title": "Knob: no spring", "icon": "🤏", "params": [{"name": "PULL_KNOB", "value": true, "type": "bool", "description": "A push-pull knob with no spring, or a button on a spring.", "min": 0, "max": 1}, {"name": "KNOB_D", "value": 40.0, "type": "number", "description": "Knob head diameter: the lip that two fingers pull on.", "min": 34, "max": 46}, {"name": "NECK_D", "value": 13.0, "type": "number", "description": "Neck diameter under the head: the rod socket with four lines of wall.", "min": 13, "max": 26}, {"name": "NECK_H", "value": 15.0, "type": "number", "description": "Neck height: the finger room under the head with the knob down.", "min": 12, "max": 20}]}, {"title": "Spring, when PULL_KNOB is off: a printed tube spring or a bought metal spring", "icon": "🌀", "params": [{"name": "PRINT_SPRING", "value": true, "type": "bool", "description": "Print the tube spring, or use a bought metal spring.", "min": 0, "max": 1}, {"name": "PRELOAD", "value": 2.5, "type": "number", "description": "Spring compression at rest, against rattle and for the return over the last tooth.", "min": 2, "max": 4}, {"name": "TS_COIL", "value": 2.0, "type": "number", "description": "Coil height between two slots, stiffer when taller.", "min": 1.8, "max": 3}, {"name": "TS_SLOT", "value": 1.7, "type": "number", "description": "Slot height, which each coil gives as travel.", "min": 1.5, "max": 2.5}]}, {"title": "Bought metal spring, when PRINT_SPRING is off", "icon": "🔩", "params": [{"name": "METAL_OD", "value": 19.0, "type": "number", "description": "Outside diameter, for wire of 0.8 to 1 mm, so it goes over the lid hub.", "min": 18, "max": 22}, {"name": "METAL_L", "value": 32.0, "type": "number", "description": "Free length.", "min": 24, "max": 40}, {"name": "METAL_SOLID", "value": 10.0, "type": "number", "description": "Fully compressed length.", "min": 4, "max": 16}]}];
 const PF_TITLE = "Cocoa dispenser";
 // Geometry, ported by hand in cocoa_dispenser.web.js.
 // Browser port of cocoa_dispenser.py on manifold-3d. Each function mirrors the one of the same
@@ -408,11 +439,23 @@ function pfModel(P, pf) {
     const torque = ((spring_rate() * (P.PRELOAD + P.STROKE)) / P.TS_STARTS) * (P.TS_OD + P.TS_ID) / 4;
     return (torque * (3 * a + 1.8 * b)) / (a ** 2 * b ** 2) / P.PETG_G;
   }
+  function rib_joint() {
+    return P.SIEVE_REST + P.SIEVE_T + (P.SIEVE_D / 2 - P.SKIRT_W) / Math.tan(rad(P.RIB_LEAN));
+  }
+  function last_crest() {
+    const point = P.TIP_Z + P.NUB_HALF - P.ROD_BOT;
+    return Math.min(...Array.from({ length: P.RACK_TEETH + 1 }, (_, k) => P.RACK_Z0 + k * P.RACK_PITCH - point)
+      .filter((p) => p > 1e-6));
+  }
+  function tongue_bend() {
+    const at_nub = P.TONGUE_BITE + P.ROD_PLAY;
+    return [at_nub, at_nub * (1 + (3 * P.NUB_HALF) / (2 * P.TONGUE_LEVER))];
+  }
   function return_budget() {
-    const tip = (3 * P.PETG_E * ((P.TONGUE_W * P.TONGUE_T ** 3) / 12) * P.TONGUE_BITE) / P.TONGUE_L ** 3;
+    const tip = (3 * P.PETG_E * ((P.TONGUE_W * P.TONGUE_T ** 3) / 12) * P.TONGUE_BITE) / P.TONGUE_LEVER ** 3;
     const flank = Math.atan(P.RACK_DEPTH / (P.RACK_PITCH / 2));
-    const climb = tip * Math.tan(flank + Math.atan(P.TOOTH_MU));
-    const have = P.PRINT_SPRING ? spring_rate() * (P.PRELOAD + P.RACK_PITCH) - P.SIEVE_LOAD : NaN;
+    const climb = tip * (Math.tan(flank + Math.atan(P.TOOTH_MU)) + P.TOOTH_MU);
+    const have = P.PRINT_SPRING ? spring_rate() * (P.PRELOAD + last_crest()) - P.SIEVE_LOAD : NaN;
     return [have, climb, deg(flank)];
   }
 
@@ -487,42 +530,73 @@ function pfModel(P, pf) {
     c(P.GROOVE_FLOOR >= 1.5, "too little body wall under the bayonet grooves");
     c(P.BAY_WALL - P.LUG_D - 0.2 >= 2 * P.LINE, "the body wall behind the grooves is thinner than two lines");
     c(P.HOP_D / 2 + P.GRIP_PROUD <= P.HOP_ID / 2 + P.BAY_WALL, "the grip ribs stick out past the bayonet band they stand on");
-    if (P.EAR_L > 0) c(P.HOP_D / 2 + P.EAR_L > P.HOP_ID / 2 + P.BAY_WALL + 4, "the ears end under the bayonet band: lengthen EAR_L");
+    if (P.EAR_L > 0 && P.EAR_H > 0) c(P.HOP_D / 2 + P.EAR_L > P.EAR_IN + 4, "the ear tabs are under 4 mm deep: lengthen EAR_L");
+    const bite = P.COLLAR_OD / 2 + P.SNAP_BEAD - P.HOP_ID / 2;
+    c(0.2 <= bite && bite <= 0.5, `the snap beads bite ${bite.toFixed(2)} mm into the body groove: 0.2 to 0.5 holds and still comes off`);
+    c(P.BOT_WALL - P.SNAP_BEAD >= 3 * P.LINE, "the body wall behind the snap groove is thinner than three lines");
+    c(P.BOT_WALL - (P.KEY_D - P.STENCIL_PLAY + 0.25) >= 2 * P.LINE, "the body wall behind the key slot is thinner than two lines");
+    c(P.SNAP_Z + P.SNAP_FLAT / 2 + P.SNAP_BEAD < P.COLLAR_H, "the snap bead reaches past the collar top");
+    c(P.KEY_H <= P.GUIDE_H + 0.01, "the key stands higher than the guide ring it leans on");
+    c(P.KEY_H + 0.25 < P.SNAP_Z - P.SNAP_FLAT / 2 - P.SNAP_BEAD - 0.5, "the key slot reaches the snap groove");
+    const tab_strain = (1.5 * bite * P.COLLAR_W) / P.SNAP_Z ** 2;
+    c(tab_strain < 0.012, `a snap tab strains ${(tab_strain * 100).toFixed(1)}% going in: thin COLLAR_W or lower SNAP_BEAD`);
     c(P.TWIST > P.LUG_A + 4, "the twist is too short to move the lug past the entry slot");
     c(P.DROP_H >= 8, "the drop chamber is too low for an even cloud");
-    c(P.SPRING_ID > P.ROD_D + 1, "the spring does not clear the rod's diagonal");
-    c(P.SPRING_OD + 0.5 <= P.BTN_CAV_D && P.SPRING_OD + 0.5 <= P.SEAT_D, "the spring does not fit");
-    c(P.SPRING_REST < P.SPRING_L, "no spring preload: shorten BTN_CAV or use a longer spring");
-    c(P.SPRING_PRESSED > P.SPRING_SOLID + 0.5, "the spring goes solid before the button lands");
-    c(P.ROD_TOP - P.BTN_Z + P.BTN_TOP - P.SOCKET > 0, "the rod does not reach the button socket");
-    c(P.BTN_CAV_D > P.ROD_D + 2, "the rod's diagonal does not fit the button cavity");
-    c(P.BTN_CAV > 3, "the spring is too short for this stroke");
-    c(P.SEAT_D < P.HOP_D - 6, "the spring seat is wider than the lid");
-    c(P.SPRING_ID > P.HUB_D + 1, "the hub does not fit inside the spring");
-    if (P.PRINT_SPRING) {
-      c((P.TS_OD - P.TS_ID) / 2 >= 4 * P.LINE && P.TS_COIL >= 6 * P.LAYER - 0.01, "the spring coils are too thin to print");
-      c(P.TS_SLOT >= 5 * P.LAYER, "the slots are so low that a sagging ceiling closes them");
-      c((P.LAYER * Math.PI * P.TS_OD) / P.TS_PITCH <= 1.4, "the slot ceilings overhang too far per layer: add a start or raise the coils");
-      c(coil_strain() < 0.02, `the coils twist ${(coil_strain() * 100).toFixed(1)}% at full press: add turns or lower the coils`);
-      const [have, climb, flank] = return_budget();
-      c(spring_rate() * P.PRELOAD > 1.5 * P.SIEVE_LOAD, "the spring cannot hold the full basket up at rest: raise PRELOAD");
-      c(have >= 1.3 * climb, `the spring has ${have.toFixed(1)} N at the last tooth but the tongue needs ${climb.toFixed(1)} N to climb ` +
-        `a ${flank.toFixed(0)} degree flank: raise PRELOAD or RACK_PITCH, or lower TONGUE_BITE`);
+    if (P.PULL_KNOB) {
+      const sock = (P.ROD_SQ + 2 * P.KNOB_FIT) * Math.sqrt(2);
+      c(P.NECK_D >= sock + 2 * 4 * P.LINE, "the neck wall outside the socket corners is thinner than four lines");
+      c(P.KNOB_D >= P.NECK_D + 12, "the knob lip is under 6 mm a side: too little to pull on");
+      c(P.NECK_H >= 12, "under 12 mm of finger room under the knob head");
+      c(P.KNOB_SOCKET <= P.NECK_H + P.KNOB_HEAD - 3, "the socket comes within 3 mm of the knob top");
+      c(P.PIN_D / 2 + 1.5 <= P.KNOB_SOCKET / 2 && P.KNOB_SOCKET / 2 <= P.NECK_H - P.PIN_D / 2 - 1.5, "the pin hole is not inside the neck");
+      c(P.ROD_SQ - P.PIN_D >= 4 * P.LINE, "the rod beside the pin hole is thinner than two lines a side");
+      const teeth = P.STROKE / P.RACK_PITCH;
+      c(Math.abs(teeth - Math.round(teeth)) < 0.01, "the stroke is not a whole number of teeth, so the tongue would rest bent on a " +
+        "flank with the knob down: make STROKE a multiple of RACK_PITCH");
+      c(P.NECK_D / 2 + 1 < P.HOP_ID / 2 - P.LID_FIT - 4 * P.LINE - 6, "the neck leaves under 5 mm of pour opening");
+    } else {
+      c(P.SPRING_ID > P.ROD_D + 1, "the spring does not clear the rod's diagonal");
+      c(P.SPRING_OD + 0.5 <= P.BTN_CAV_D && P.SPRING_OD + 0.5 <= P.SEAT_D, "the spring does not fit");
+      c(P.SPRING_REST < P.SPRING_L, "no spring preload: shorten BTN_CAV or use a longer spring");
+      c(P.SPRING_PRESSED > P.SPRING_SOLID + 0.5, "the spring goes solid before the button lands");
+      c(P.ROD_TOP - P.BTN_Z + P.BTN_TOP - P.SOCKET > 0, "the rod does not reach the button socket");
+      c(P.BTN_CAV_D > P.ROD_D + 2, "the rod's diagonal does not fit the button cavity");
+      c(P.BTN_CAV > 3, "the spring is too short for this stroke");
+      c(P.SEAT_D < P.HOP_D - 6, "the spring seat is wider than the lid");
+      c(P.SPRING_ID > P.HUB_D + 1, "the hub does not fit inside the spring");
+      if (P.PRINT_SPRING) {
+        c((P.TS_OD - P.TS_ID) / 2 >= 4 * P.LINE && P.TS_COIL >= 6 * P.LAYER - 0.01, "the spring coils are too thin to print");
+        c(P.TS_SLOT >= 5 * P.LAYER, "the slots are so low that a sagging ceiling closes them");
+        c((P.LAYER * Math.PI * P.TS_OD) / P.TS_PITCH <= 1.4, "the slot ceilings overhang too far per layer: add a start or raise the coils");
+        c(coil_strain() < 0.02, `the coils twist ${(coil_strain() * 100).toFixed(1)}% at full press: add turns or lower the coils`);
+        const [have, climb, flank] = return_budget();
+        c(spring_rate() * P.PRELOAD > 1.5 * P.SIEVE_LOAD, "the spring cannot hold the full basket up at rest: raise PRELOAD");
+        c(have >= 1.3 * climb, `the spring has ${have.toFixed(1)} N at the last tooth but the tongue needs ${climb.toFixed(1)} N to climb ` +
+          `a ${flank.toFixed(0)} degree flank: raise PRELOAD or RACK_PITCH, or lower TONGUE_BITE`);
+      }
     }
+    // The rack and the tongue.
     c(P.TONGUE_BITE < P.RACK_DEPTH, "the tongue bites deeper than the teeth");
     c(P.TONGUE_L >= 6, "a tongue under 6 mm is too stiff to flex");
     c(P.TONGUE_T >= 2 * P.LINE - 0.01, "the tongue is thinner than two lines");
-    const strain = (1.5 * P.TONGUE_BITE * P.TONGUE_T) / P.TONGUE_L ** 2;
+    const [at_nub, at_end] = tongue_bend();
+    const strain = (1.5 * at_nub * P.TONGUE_T) / P.TONGUE_LEVER ** 2;
     c(strain < 0.02, `the tongue would strain ${(strain * 100).toFixed(1)}% per tooth: lengthen TONGUE_L or thin it`);
+    c(P.TONGUE_FLEX >= at_end + 0.3, `the tongue end swings ${at_end.toFixed(2)} mm with the rod pushed to it, but its pocket ` +
+      `has ${P.TONGUE_FLEX.toFixed(2)} mm: raise TONGUE_FLEX (and HUB_D) or lower TONGUE_BITE`);
     const pocket_x = P.ROD_SQ / 2 + P.ROD_PLAY + P.TONGUE_T + P.TONGUE_FLEX, pocket_y = P.TONGUE_W / 2 + 0.6;
     const hx = Math.sqrt(Math.max((P.HUB_D / 2) ** 2 - pocket_y ** 2, 0));
     c(hx - pocket_x >= 2 * P.LINE, "the hub wall outside the tongue's pocket is thinner than two lines: raise HUB_D");
     c(P.TONGUE_L + P.TONGUE_ROOT + 1 <= P.LID_TOP - P.HUB_LOW, "the tongue is longer than the hub: raise HUB_DOWN");
     c(P.TIP_Z > P.CARRIER_TOP + P.RACK_PITCH, "the tongue tip at rest is too close to the carrier block");
-    c(P.RACK_Z0 + P.RACK_L < P.ROD_TOP - P.ROD_BOT - P.SOCKET - 1, "the rack runs into the button socket");
+    c(P.RACK_Z0 + P.RACK_L < P.ROD_TOP - P.ROD_BOT - P.TOP_SOCKET - 1, "the rack runs into the socket of the knob or button");
+    // The cup and its stops.
     c(P.TRAVEL > 2 * P.RACK_PITCH, "the cup travels less than two teeth");
     c(P.SKIRT_W >= 2 * P.LINE - 0.01, "the basket wall is thinner than two lines");
-    c(P.CARRIER_TOP - P.CARRIER_H - P.CARRIER_D > P.SIEVE_REST + P.SIEVE_T + P.SKIRT_H, "the carrier is too low for its ribs");
+    c(P.RIB_LEAN <= 45, "the carrier ribs lean more than 45 degrees and would need supports");
+    c(rib_joint() + P.ROD_D / 2 + 2 < P.CARRIER_TOP - P.COLLAR_T - P.CARRIER_D / 2,
+      "the ribs meet too close under the stop collar: raise HOP_H or RIB_LEAN, or shorten STROKE");
+    c(P.CARRIER_D < P.HUB_D - 1, "the stop collar is as wide as the lid hub it lands under");
     c(P.SIEVE_REST + P.SIEVE_T + P.SKIRT_H < P.HUB_BOT - 2, "the cup rim reaches the lid plug at rest");
   }
 
@@ -583,43 +657,66 @@ function pfModel(P, pf) {
     }
     st = st.subtract(U(cuts));
     if (P.EAR_L > 0) {
-      const tip = P.HOP_D / 2 + P.EAR_L, rc = Math.min(7.0, P.EAR_W / 2), h = P.STENCIL_T + P.CAP_DROP + P.EAR_H;
+      const tip = P.HOP_D / 2 + P.EAR_L, rc = Math.min(7.0, P.EAR_W / 2, P.EAR_L - 1.0), h = P.STENCIL_T + P.EAR_H;
       const ears = [];
       for (const a of [0, 180]) {
         let ear = U([
           rect(tip - rc - P.HOP_D / 2 + 2, P.EAR_W, h, (P.HOP_D / 2 - 2 + tip - rc) / 2, 0, -P.STENCIL_T),
           P.EAR_W > 2 * rc ? rect(rc, P.EAR_W - 2 * rc, h, tip - rc / 2, 0, -P.STENCIL_T) : null,
           ...[-1, 1].map((y) => cyl(2 * rc, h, -P.STENCIL_T, 64).translate(tip - rc, y * (P.EAR_W / 2 - rc), 0))]);
-        ear = ear.subtract(rect(2 * (P.HOP_ID / 2 + P.BAY_WALL + 1.0), P.EAR_W + 2, h + 2, 0, 0, 0));
+        if (P.EAR_H > 0) ear = ear.subtract(rect(2 * P.EAR_IN, P.EAR_W + 2, h + 2, 0, 0, 0));
         ears.push(ear.rotate(0, 0, a));
       }
       st = U([st, ...ears]);
     }
-    st = st.add(cyl(P.COLLAR_OD, P.COLLAR_H + 0.01, -0.01).subtract(cyl(P.COLLAR_ID, P.COLLAR_H + 2, -1)));
+    // The collar: a low guide ring, tall only at the two tabs.
+    const ring = cyl(P.COLLAR_OD, P.COLLAR_H + 0.01, -0.01).subtract(cyl(P.COLLAR_ID, P.COLLAR_H + 2, -1));
+    const low = Math.min(P.GUIDE_H, P.COLLAR_H);
+    const tab = ring.intersect(rect(8, P.SNAP_TAB_W + P.SNAP_SLOT, P.COLLAR_H + 2, P.COLLAR_OD / 2 - 2, 0, -1));
+    const ci = P.COLLAR_ID / 2;
+    st = U([st, ring.intersect(cyl(P.COLLAR_OD + 2, low + 1, -1)), tab, tab.rotate(0, 0, 180),
+      P.SNAP_ROOT > 0 ? pf.revolve([[ci - P.SNAP_ROOT, -0.01], [ci + 0.1, -0.01], [ci + 0.1, P.SNAP_ROOT]]) : null]);
     st = st.subtract(Manifold.extrude(stencil_cut(name), P.STENCIL_T + 2).translate(0, 0, -P.STENCIL_T - 1));
-    return st.translate(0, 0, -P.CAP_DROP).add(bayonet_lugs(P.COLLAR_OD / 2));
+    // The bead, kept only on the two tabs, and the slots that free them.
+    const rc = P.COLLAR_OD / 2, zc = P.SNAP_Z, b = P.SNAP_BEAD, f = P.SNAP_FLAT;
+    const bead = pf.revolve([[rc - 0.2, zc - f / 2 - b - 0.2], [rc + b, zc - f / 2], [rc + b, zc + f / 2],
+      [rc - 0.2, zc + f / 2 + b + 0.2]]);
+    const half = deg((P.SNAP_TAB_W / 2 - 0.3) / rc), slot_z = 4 * P.LAYER + P.SNAP_SLOT / 2, w = P.COLLAR_W + 3;
+    const beads = [], slots = [];
+    for (const a of [0, 180]) {
+      beads.push(bead.intersect(sector(rc - 1, rc + b + 1, a - half, a + half, 2 * b + f + 1, zc - b - f / 2 - 0.5)));
+      for (const y of [-1, 1]) {
+        const cy = (y * (P.SNAP_TAB_W + P.SNAP_SLOT)) / 2;
+        slots.push(U([rect(w, P.SNAP_SLOT, P.COLLAR_H, rc - P.COLLAR_W / 2, cy, slot_z),
+          Manifold.cylinder(w, P.SNAP_SLOT / 2, P.SNAP_SLOT / 2, 32, true).rotate(0, 90, 0).translate(rc - P.COLLAR_W / 2, cy, slot_z)])
+          .rotate(0, 0, a));
+      }
+    }
+    st = U([st, ...beads]).subtract(U(slots));
+    return st.add(rect(P.KEY_W, P.KEY_D + 0.3, P.KEY_H + 0.01, 0, rc + P.KEY_D / 2 - 0.15, -0.01));  // The key at +Y.
   }
 
   function shell() {
     const zt = P.BODY_Z + P.HOP_H - P.CAP_DROP;
-    const ri = P.HOP_ID / 2, ro = P.HOP_D / 2, rb = P.HOP_ID / 2 + P.BAY_WALL;
+    const ri = P.HOP_ID / 2, ro = P.HOP_D / 2, rb = ri + P.BAY_WALL, rs = ri + P.BOT_WALL;
     const add = [cyl(P.HOP_D, zt),
-      pf.revolve([[ro - 0.5, 0], [rb, 0], [rb, P.BAY_H], [ro - 0.5, P.BAY_H + rb - ro + 0.5]]),
+      pf.revolve([[ro - 0.5, 0], [rs, 0], [rs, P.BOT_H], [ro - 0.5, P.BOT_H + rs - ro + 0.5]]),
       pf.revolve([[ro - 0.5, zt], [rb, zt], [rb, zt - P.BAY_H], [ro - 0.5, zt - P.BAY_H - rb + ro - 0.5]])];
     if (P.GRIP_RIBS > 0) {
-      const rc = ro - P.GRIP_D / 2 + P.GRIP_PROUD, z0 = P.BAY_H - 0.01, z1 = zt - P.BAY_H + 0.01;
+      const rc = ro - P.GRIP_D / 2 + P.GRIP_PROUD, z1 = zt - P.BAY_H + 0.01;
       for (let k = 0; k < P.GRIP_RIBS; k++) {
         const a = (2 * Math.PI * (k + 0.5)) / P.GRIP_RIBS;
-        add.push(cyl(P.GRIP_D, z1 - z0, z0, 24).translate(rc * Math.cos(a), rc * Math.sin(a), 0));
+        add.push(cyl(P.GRIP_D, z1, 0, 24).translate(rc * Math.cos(a), rc * Math.sin(a), 0));
       }
     }
-    const grooves = bayonet_grooves();
-    let b = U(add).subtract(U([cyl(P.HOP_ID, zt + 2, -1), grooves, topFrame(grooves, zt)]));
-    if (P.DETENT > 0) {
-      const bumps = bayonet_bumps();
-      b = U([b, bumps, topFrame(bumps, zt)]);
-    }
-    return b;
+    let b = U(add).subtract(U([cyl(P.HOP_ID, zt + 2, -1), topFrame(bayonet_grooves(), zt)]));
+    if (P.DETENT > 0) b = b.add(topFrame(bayonet_bumps(), zt));
+    // The snap groove, the lead-in chamfer at the rim and the key slot at +Y.
+    const zc = P.SNAP_Z, g = P.SNAP_BEAD, f = P.SNAP_FLAT + 0.28;
+    return b.subtract(U([
+      pf.revolve([[ri - 0.2, zc - f / 2 - g - 0.2], [ri + g, zc - f / 2], [ri + g, zc + f / 2], [ri - 0.2, zc + f / 2 + g + 0.2]]),
+      pf.revolve([[ri - 0.2, -0.2], [ri + 0.6, -0.2], [ri - 0.2, 0.6]]),
+      rect(P.KEY_W + 0.5, 4.0, P.KEY_H + 0.25 + 1, 0, P.COLLAR_OD / 2 + P.KEY_D + 0.25 - 2.0, -1)]));
   }
 
   function sieve_holes(r_max) {
@@ -631,30 +728,34 @@ function pfModel(P, pf) {
     return Manifold.extrude(sk, P.SIEVE_T);
   }
   function sieve(holes = true) {
-    const r_out = P.SIEVE_D / 2, r_in = r_out - P.SKIRT_W;
-    const top = P.CARRIER_TOP - P.SIEVE_REST, blk_bot = top - P.CARRIER_H, cr = P.CARRIER_D / 2;
-    const w = P.RIB_D + 0.5;
-    const rib = xz([[r_in - P.RIB_D, P.SIEVE_T - 0.1], [r_in + 0.5, P.SIEVE_T - 0.1], [w - P.RIB_D, blk_bot + 1.0],
-      [-P.RIB_D, blk_bot + 1.0]], P.RIB_W);
-    const s = U([
+    const r_out = P.SIEVE_D / 2, r_in = r_out - P.SKIRT_W, top = P.CARRIER_TOP - P.SIEVE_REST;
+    const joint = rib_joint() - P.SIEVE_REST, tail = P.RIB_W / 2;
+    const rib = xz([[r_in - P.RIB_D, P.SIEVE_T - 0.1], [r_in + 0.5, P.SIEVE_T - 0.1], [0.5, joint], [-tail, joint],
+      [-tail, joint - (P.RIB_D - tail) / Math.tan(rad(P.RIB_LEAN))]], P.RIB_W);
+    // The cone from the joint out to the rod's corners, cut to the rod's square, then the stem and the stop collar.
+    const r0 = P.RIB_W / 2, r1 = P.ROD_D / 2, zc = joint - 0.3, stem_z = zc + r1 - r0 - 0.2, cr = P.CARRIER_D / 2;
+    const cone = pf.revolve([[0, zc], [r0, zc], [r1, zc + r1 - r0], [0, zc + r1 - r0]]);
+    return U([
       holed_disc(P.SIEVE_D, holes ? sieve_holes(r_in) : []),
       cyl(P.SIEVE_D, P.SKIRT_H + 0.1, P.SIEVE_T - 0.1).subtract(cyl(2 * r_in, P.SKIRT_H + 2, P.SIEVE_T - 1)),
-      cyl(P.CARRIER_D, top - blk_bot, blk_bot, 64),
-      pf.revolve([[0, blk_bot - 1.5 * cr], [cr, blk_bot], [cr, blk_bot + 0.5], [0, blk_bot + 0.5]]),
-      ...[0, 1, 2].map((k) => rib.rotate(0, 0, 90 + 120 * k))]);
-    const sq = P.ROD_SQ + 2 * P.ROD_PRESS;
-    return s.subtract(rect(sq, sq, P.SOCKET + 1, 0, 0, top - P.SOCKET));
+      ...[0, 1, 2].map((k) => rib.rotate(0, 0, 90 + 120 * k)),
+      cone.intersect(rect(P.ROD_SQ, P.ROD_SQ, r1 - r0 + 2, 0, 0, joint - 1.3)),
+      rect(P.ROD_SQ, P.ROD_SQ, top - stem_z, 0, 0, stem_z),
+      pf.revolve([[0, top - P.COLLAR_T - cr], [cr, top - P.COLLAR_T], [cr, top], [0, top]])]);
   }
 
+  // The cross hole for the pin, along Y.
+  const pinHole = (len, z) => Manifold.cylinder(len, P.PIN_D / 2, P.PIN_D / 2, 48, true).rotate(90, 0, 0).translate(0, 0, z);
   function rod(press = 0) {
-    const r = rect(P.ROD_SQ, P.ROD_SQ, P.ROD_TOP - P.ROD_BOT).subtract(xz(rack_profile(), P.ROD_SQ + 2));
+    let r = rect(P.ROD_SQ, P.ROD_SQ, P.ROD_TOP - P.ROD_BOT).subtract(xz(rack_profile(), P.ROD_SQ + 2));
+    if (P.PULL_KNOB) r = r.subtract(pinHole(P.ROD_SQ + 2, P.PIN_Z - P.ROD_BOT));
     return r.translate(0, 0, P.BODY_Z + P.ROD_BOT - press);
   }
   const cup = (press = 0) => sieve().translate(0, 0, P.BODY_Z + P.SIEVE_REST - press).add(rod(press));
 
   function tongue_solid() {
     const x_body = P.ROD_SQ / 2 + P.ROD_PLAY, reach_ = P.ROD_PLAY + P.TONGUE_BITE;
-    const half = (reach_ * (P.RACK_PITCH / 2)) / P.RACK_DEPTH;
+    const half = P.NUB_HALF;
     const finger = rect(P.TONGUE_T, P.TONGUE_W, P.TONGUE_L + 0.5, x_body + P.TONGUE_T / 2, 0, P.TIP_Z);
     const nub = xz([[x_body + 0.01, P.TIP_Z], [x_body - reach_, P.TIP_Z + half], [x_body + 0.01, P.TIP_Z + 2 * half]], P.TONGUE_W);
     const x_out = x_body + P.TONGUE_T, root = P.TIP_Z + P.TONGUE_L;
@@ -672,17 +773,18 @@ function pfModel(P, pf) {
     const sq = P.ROD_SQ + 2 * P.ROD_PLAY;
     const x_in = P.ROD_SQ / 2 + P.ROD_PLAY - 0.01, x_out = P.ROD_SQ / 2 + P.ROD_PLAY + P.TONGUE_T + P.TONGUE_FLEX;
     const cuts = [
-      cyl(P.SEAT_D, P.SEAT_DEPTH + 1, P.LID_TOP - P.SEAT_DEPTH).subtract(cyl(P.HUB_D, P.SEAT_DEPTH + 3, P.LID_TOP - P.SEAT_DEPTH - 1, 64)),
+      P.PULL_KNOB ? null  // The spring seat. With the knob the lid top is flat, and the knob lands on it.
+        : cyl(P.SEAT_D, P.SEAT_DEPTH + 1, P.LID_TOP - P.SEAT_DEPTH).subtract(cyl(P.HUB_D, P.SEAT_DEPTH + 3, P.LID_TOP - P.SEAT_DEPTH - 1, 64)),
       rect(sq, sq, P.HUB_TOP - P.HUB_LOW + 2, 0, 0, P.HUB_LOW - 1),
       rect(x_out - x_in, P.TONGUE_W + 1.2, P.TONGUE_L + 1.0, (x_in + x_out) / 2, 0, P.TIP_Z - 1.0)];
     if (P.POUR_ANGLE > 0) {
-      const r0 = P.BTN_D / 2 + 1.0, r1 = P.HOP_ID / 2 - P.LID_FIT - 4 * P.LINE - 1.0;
+      const r0 = Math.max(P.BTN_D, P.HUB_D) / 2 + 1.0, r1 = P.HOP_ID / 2 - P.LID_FIT - 4 * P.LINE - 1.0;
       cuts.push(sector(r0, r1, 180 - P.POUR_ANGLE / 2, 180 + P.POUR_ANGLE / 2, P.LID_T + 2, P.HOP_H - 1));
     }
     l = l.subtract(U(cuts));
     if (with_tongue) l = l.add(tongue_solid());
     // The round on the smallest circle at the lid top: the top edge of the guide hub.
-    if (P.LID_R > 0) l = l.subtract(pf.roundTop(P.HUB_D / 2, P.LID_TOP, P.LID_R));
+    if (P.LID_R > 0 && !P.PULL_KNOB) l = l.subtract(pf.roundTop(P.HUB_D / 2, P.LID_TOP, P.LID_R));
     const notches = [];
     for (let k = 0; k < 18; k++) {
       const a = (2 * Math.PI * (k + 0.5)) / 18;
@@ -698,6 +800,17 @@ function pfModel(P, pf) {
     b = b.subtract(pf.roundTop(P.BTN_D / 2, top, 2.0));
     b = b.subtract(Manifold.sphere(30, 256).translate(0, 0, top + 30 - 1.0));  // A shallow finger dimple.
     return b.translate(0, 0, P.BODY_Z + P.BTN_Z - press);
+  }
+
+  function knob(press = 0) {
+    // One turned outline: the neck, the round where it meets the head, the round under the lip and the chamfer on top.
+    const top = P.NECK_H + P.KNOB_HEAD, rn = P.NECK_D / 2, rk = P.KNOB_D / 2;
+    const R = Math.min(1.5, P.KNOB_HEAD / 2 - 0.1), ch = Math.min(0.8, P.KNOB_HEAD / 4);
+    const k = pf.revolve([[0, 0], [rn, 0], ...arcPts(R, 180, 90, rn + R, P.NECK_H - R, 16),
+      ...arcPts(R, -90, 0, rk - R, P.NECK_H + R, 16), [rk, top - ch], [rk - ch, top], [0, top]]);
+    const sq = P.ROD_SQ + 2 * P.KNOB_FIT;
+    return k.subtract(U([rect(sq, sq, P.KNOB_SOCKET + 0.5, 0, 0, -0.5), pinHole(P.NECK_D + 2, P.KNOB_SOCKET / 2)]))
+      .translate(0, 0, P.BODY_Z + P.BTN_Z - press);
   }
 
   function tube_spring(length = P.SPRING_L) {
@@ -717,20 +830,23 @@ function pfModel(P, pf) {
 
   function device() {
     const c = cyl(P.CUP_D, P.CUP_H, -P.CUP_H).subtract(cyl(P.CUP_D - 6, P.CUP_H, -P.CUP_H + 4))
-      .translate(0, 0, -P.STENCIL_T - P.CAP_DROP - 3.0);
-    if (P.PRINT_SPRING) return c;
+      .translate(0, 0, -P.STENCIL_T - 3.0);
+    if (P.PRINT_SPRING || P.PULL_KNOB) return c;
     const z = P.BODY_Z + P.LID_TOP - P.SEAT_DEPTH;
     return c.add(cyl(P.SPRING_OD, P.SPRING_REST, z).subtract(cyl(P.SPRING_OD - 1.6, P.SPRING_REST + 2, z - 1)));
   }
 
   check_design();
-  const parts = { stencil: stencil(STENCILS[P.STENCIL]), body: shell(), lid: lid(), cup: cup(), button: button() };
-  const printParts = {};
-  if (P.PRINT_SPRING) {
-    parts.spring = spring();
-    printParts.spring = tube_spring();  // The spring prints at its free length.
+  const parts = { stencil: stencil(STENCILS[P.STENCIL]), body: shell(), lid: lid(), cup: cup() }, printParts = {};
+  if (P.PULL_KNOB) parts.knob = knob();
+  else {
+    parts.button = button();
+    if (P.PRINT_SPRING) {
+      parts.spring = spring();
+      printParts.spring = tube_spring();  // The spring prints at its free length.
+    }
   }
-  return { parts, printParts, device: device(), printFlip: { lid: true, button: true } };
+  return { parts, printParts, device: device(), printFlip: { lid: true, button: true, knob: true } };
 }
 
 export { pfKit, pfParams, pfModel, PF_SETTINGS, PF_TITLE };
