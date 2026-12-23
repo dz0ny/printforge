@@ -8,8 +8,7 @@ in the stencil. No shutter: the fine holes hold the cocoa at rest, it bridges ov
 them, the way the LatteShot works.
 
 **[Try it in your browser](https://dz0ny.github.io/printforge/cocoa-dispenser/)**: pick the stencil, change the sizes and fits,
-cut the assembly in half, and download the STLs from the Parts tab. Nothing to install. The browser version still
-has the earlier design, with a spring, a button and a bayonet stencil.
+cut the assembly in half, and download the STLs from the Parts tab. Nothing to install.
 
 Version 4 has five parts and a pin of filament. One slim tube replaces the stand and the hopper, the stencil snaps into its bottom, and the rod is part of the
 cocoa cup.
@@ -160,7 +159,7 @@ because meshing the holes for every check took minutes. A warm run takes about 3
   `uv run make_3mf.py body.stl lid.stl cup.stl knob.stl stencils/*.stl --settings print_settings.json --template bambu_p1s_0.4.config --out cocoa_dispenser_v4.3mf`.
   Make a new project from `cocoa_dispenser_plate.stl` before printing version 4.
 - `uv run cocoa_dispenser.py --serve` opens the configurator on port 8768. It shows
-  the 25 settings a user should change: the stencil shape, sizes, fits, the taps, the
+  the 35 settings a user should change: the stencil shape, sizes, fits, the taps, the
   tongue and the knob.
   The other values are fixed in the script. Its Section
   view cuts the assembly from the front, the side or the top, with a slider for the
@@ -168,6 +167,6 @@ because meshing the holes for every check took minutes. A warm run takes about 3
 - `web/index.html` is the same configurator in the browser, built on manifold-3d from
   `cocoa_dispenser.web.js`, a hand port of the geometry; the settings and every derived
   size are translated from the .py by the skill's `web/export_web.py`. It is published
-  at <https://dz0ny.github.io/printforge/cocoa-dispenser/>. The parts match smlibpy to 0.1 % in volume, the spring to 0.8 %.
+  at <https://dz0ny.github.io/printforge/cocoa-dispenser/>. The parts match smlibpy to 0.2 % in volume, the optional spring to 0.8 %.
   It runs the design rules of `check_design()`, but not the tongue and interference
   checks or the plate STL of a full `uv run cocoa_dispenser.py`.
