@@ -6,6 +6,7 @@
 Usage: `uv run make_3mf.py part.stl [more.stl ...] --settings print.json --out part.3mf [--template saved.3mf]`.
 Each STL becomes its own object, named after its file, and the objects are laid out in rows on one plate.
 The settings file holds slicer keys, for example {"layer_height": "0.28", "wall_loops": "3"}.
+A value that is an object holds settings for the part of that name: {"body": {"brim_type": "outer_only"}}.
 The script stores the settings on the object, and object settings override the project process.
 With `--template`, the file also gets the printer, filament and process of a saved project.
 The template is a saved .3mf or the `Metadata/project_settings.config` file from one.
@@ -91,13 +92,18 @@ def model_xml(parts, app):
     return "\n".join(lines)
 
 
-def settings_xml(parts, settings):
+def brim_room(s):
+    """Return the room a part needs around it for its outer brim, in mm."""
+    return float(s.get("brim_width", 5)) if s.get("brim_type") in ("outer_only", "outer_and_inner") else 0.0
+
+
+def settings_xml(parts, settings, own):
     lines = [XML, '<config>']
     for i, (name, _, faces, _, _) in enumerate(parts, 1):
         lines += [f'  <object id="{i}">',
                   f'    <metadata key="name" value={quoteattr(name)}/>',
                   '    <metadata key="extruder" value="1"/>']
-        lines += [f'    <metadata key={quoteattr(k)} value={quoteattr(v)}/>' for k, v in settings.items()]
+        lines += [f'    <metadata key={quoteattr(k)} value={quoteattr(v)}/>' for k, v in {**settings, **own.get(name, {})}.items()]
         lines += [f'    <part id="{i}" subtype="normal_part" uuid="{uuid.uuid4()}">',
                   f'      <metadata key="name" value={quoteattr(name)}/>',
                   '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>',
@@ -137,8 +143,9 @@ def main():
     ap.add_argument("--template", help="a Bambu Studio project (.3mf) or its project_settings.config")
     a = ap.parse_args()
 
-    settings = {k: str(v) for k, v in json.loads(Path(a.settings).read_text()).items()
-                if not k.startswith("_")}
+    raw = {k: v for k, v in json.loads(Path(a.settings).read_text()).items() if not k.startswith("_")}
+    settings = {k: str(v) for k, v in raw.items() if not isinstance(v, dict)}
+    own = {part: {k: str(v) for k, v in d.items()} for part, d in raw.items() if isinstance(d, dict)}
     # Bambu Studio reads object settings from any 3MF, but only a template brings a printer preset.
     app, project, bed = "PrintForge", None, (256.0, 256.0)
 
@@ -167,14 +174,15 @@ def main():
     if len(meshes) == 1:
         spots = [(bed[0] / 2, bed[1] / 2)]
     else:
-        spots = place([(b[0][1] - b[0][0], b[1][1] - b[1][0]) for b in boxes], bed)
+        room = [2 * brim_room({**settings, **own.get(m[0], {})}) for m in meshes]
+        spots = place([(b[0][1] - b[0][0] + r, b[1][1] - b[1][0] + r) for b, r in zip(boxes, room)], bed)
     parts = [(name, verts, faces, spot, b[2][1] - b[2][0]) for (name, verts, faces), spot, b in zip(meshes, spots, boxes)]
     types, rels = package_files()
     with zipfile.ZipFile(a.out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", types)
         z.writestr("_rels/.rels", rels)
         z.writestr("3D/3dmodel.model", model_xml(parts, app))
-        z.writestr("Metadata/model_settings.config", settings_xml(parts, settings))
+        z.writestr("Metadata/model_settings.config", settings_xml(parts, settings, own))
         if project:
             z.writestr("Metadata/project_settings.config", json.dumps(project, indent=4))
     extra = ", printer and filament from the template" if project else ""

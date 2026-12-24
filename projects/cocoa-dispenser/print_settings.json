@@ -1,5 +1,5 @@
 {
-  "_why": "0.16 mm layers to match the layer counts in the script (sieve floor and stencil 6 layers). 3 wall loops so the 1.8 mm tube is pure perimeters. Every part prints as used or upside down with 45 degree undersides only: no supports. The cup is 91 mm tall on a 60 mm floor, so it needs no brim. 15% infill. PETG for the cup and the lid, whose tongue flexes; food-safe PETG or PLA for the rest. The knob pin is a 13 mm piece of 1.75 mm filament.",
+  "_why": "0.16 mm layers to match the layer counts in the script (sieve floor and stencil 6 layers). 3 wall loops so the 1.35 mm tube is solid, with no infill. Every part prints as used or upside down with 45 degree undersides only: no supports. The cup is 91 mm tall on a 60 mm floor, so it needs no brim. The body is 109 mm tall on a 420 mm2 ring and came loose from the bed without one, so it gets 8 mm inside and out. 15% infill. PETG for the cup and the lid, whose tongue flexes; food-safe PETG or PLA for the rest. The knob pin is a 13 mm piece of 1.75 mm filament.",
   "layer_height": "0.16",
   "initial_layer_print_height": "0.2",
   "wall_loops": "3",
@@ -9,5 +9,6 @@
   "sparse_infill_pattern": "grid",
   "enable_support": "0",
   "brim_type": "no_brim",
-  "seam_position": "aligned"
+  "seam_position": "aligned",
+  "body": {"brim_type": "outer_and_inner", "brim_width": "8"}
 }

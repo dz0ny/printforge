@@ -26,7 +26,7 @@ LAYER = 0.16
 
 # 🫙 Body: one tube with the stencil at the bottom, then the drop chamber and the cocoa cup.
 HOP_H = 80.0         # Tube height above the cup's lowest point. [40:130].
-WALL = 4 * LINE      # Tube wall, 4 lines. [1.2:4].
+WALL = 3 * LINE      # Tube wall between the two bands, 3 lines. The bands keep their own thickness. [1.2:4].
 
 # ✋ Grip.
 GRIP_RIBS = 12       # Number of vertical grip ribs: round rods half sunk into the tube wall. [0:24].
@@ -171,6 +171,7 @@ BTN_D = BTN_CAV_D + 2 * BTN_WALL
 BTN_CAV = SPRING_L - PRELOAD - STROKE - SEAT_DEPTH   # Skirt depth, so the spring at rest fits exactly.
 HOP_ID = SIEVE_D + 2 * SIEVE_PLAY      # Tube bore, which guides the cup.
 HOP_D = HOP_ID + 2 * WALL
+FLANGE_D = HOP_ID + 8 * LINE  # Stencil flange, 4 lines past the bore. It does not follow WALL, so every stencil fits every body.
 COLLAR_OD = HOP_ID - 2 * STENCIL_PLAY
 COLLAR_ID = COLLAR_OD - 2 * COLLAR_W    # The window under the cocoa, over the coffee cup.
 CAP_DROP = 0.5                          # Gap between the lid plate and the tube rim: the locked lugs hang on the groove floor.
@@ -180,7 +181,7 @@ COLLAR_H = SNAP_Z + SNAP_FLAT / 2 + SNAP_BEAD + 3 * LAYER  # Collar height above
 BAY_H = GROOVE_FLOOR + GROOVE_H + 2.0   # Height of the thick bayonet ring in the body.
 STENCIL_TOP = COLLAR_H                  # Collar top in the use frame: the flange sits on the body rim.
 BOT_H = SNAP_Z + SNAP_FLAT / 2 + SNAP_BEAD + 2.0  # Height of the bottom band, 2 mm past the snap groove.
-EAR_IN = HOP_D / 2 + GRIP_PROUD + 1.0   # Inner face of the ear tabs, 1 mm outside the grip ribs.
+EAR_IN = FLANGE_D / 2 + GRIP_PROUD + 1.0   # Inner face of the ear tabs, 1 mm outside the grip ribs.
 BODY_Z = STENCIL_TOP + DROP_H           # Body frame origin: the sieve underside at full press.
 BAY_ANGLES = [90.0 + 120.0 * k for k in range(3)]  # Entry slot centres.
 HUB_BOT = HOP_H - LID_PLUG              # Lid hub underside, body frame.
@@ -283,7 +284,7 @@ def check_design():
     assert BAY_WALL - LUG_D - 0.2 >= 2 * LINE, "the body wall behind the grooves is thinner than two lines"
     assert HOP_D / 2 + GRIP_PROUD <= HOP_ID / 2 + BAY_WALL, "the grip ribs stick out past the bayonet band they stand on"
     if EAR_L > 0 and EAR_H > 0:
-        assert HOP_D / 2 + EAR_L > EAR_IN + 4, "the ear tabs are under 4 mm deep: lengthen EAR_L"
+        assert FLANGE_D / 2 + EAR_L > EAR_IN + 4, "the ear tabs are under 4 mm deep: lengthen EAR_L"
     bite = COLLAR_OD / 2 + SNAP_BEAD - HOP_ID / 2
     assert 0.2 <= bite <= 0.5, f"the snap beads bite {bite:.2f} mm into the body groove: 0.2 to 0.5 holds and still comes off"
     assert BOT_WALL - SNAP_BEAD >= 3 * LINE, "the body wall behind the snap groove is thinner than three lines"
@@ -556,7 +557,7 @@ def sector(r0, r1, a0, a1, h, z):
 
 
 SHAPE_SRC = "".join(inspect.getsource(f) for f in (heart_points, bridge, stencil_cut, shape_scale, *SHAPES.values()))
-STENCIL_DEPS = ["STENCIL_T", "COLLAR_OD", "COLLAR_ID", "COLLAR_H", "HOP_D", "HOP_ID", "SHAPE_W", "BRIDGE", "SHAPE_SRC", "LUG_H", "LUG_D", "LUG_A",
+STENCIL_DEPS = ["STENCIL_T", "COLLAR_OD", "COLLAR_ID", "COLLAR_H", "FLANGE_D", "HOP_ID", "SHAPE_W", "BRIDGE", "SHAPE_SRC", "LUG_H", "LUG_D", "LUG_A",
                 "LOCK_Z", "TWIST", "CAP_DROP", "BAY_ANGLES", "EAR_L", "EAR_W", "EAR_H", "BAY_WALL"]
 
 
@@ -572,17 +573,17 @@ def stencil_build(name):
     Slots free a tab of the collar above each ear. The bead on it clicks into the groove of the body bore.
     The key at +Y fits a slot in the body rim, so the shape points one way only.
     """
-    st = cyl(HOP_D, STENCIL_T, -STENCIL_T)
+    st = cyl(FLANGE_D, STENCIL_T, -STENCIL_T)
     for k in range(18):
         a = 2 * math.pi * (k + 0.5) / 18
-        st -= cyl(2.0, STENCIL_T + 2, -STENCIL_T - 1).translate(HOP_D / 2 * math.cos(a), HOP_D / 2 * math.sin(a), 0)
+        st -= cyl(2.0, STENCIL_T + 2, -STENCIL_T - 1).translate(FLANGE_D / 2 * math.cos(a), FLANGE_D / 2 * math.sin(a), 0)
     if EAR_L > 0:
         # Two ears at +X and -X, as thin as the flange. With EAR_H, each gets a solid lip outside the body and its grip ribs.
         # The outer corners are rounded with 7 mm, so a wide ear ends in a straight lip.
-        tip, rc = HOP_D / 2 + EAR_L, min(7.0, EAR_W / 2, EAR_L - 1.0)
+        tip, rc = FLANGE_D / 2 + EAR_L, min(7.0, EAR_W / 2, EAR_L - 1.0)
         for a in (0, 180):
             h = STENCIL_T + EAR_H
-            ear = rect(tip - rc - HOP_D / 2 + 2, EAR_W, h, (HOP_D / 2 - 2 + tip - rc) / 2, 0, -STENCIL_T)
+            ear = rect(tip - rc - FLANGE_D / 2 + 2, EAR_W, h, (FLANGE_D / 2 - 2 + tip - rc) / 2, 0, -STENCIL_T)
             if EAR_W > 2 * rc:
                 ear += rect(rc, EAR_W - 2 * rc, h, tip - rc / 2, 0, -STENCIL_T)
             for y in (-1, 1):
@@ -944,7 +945,7 @@ def features():
     zb = BODY_Z
     f = {
         "Stencil shape": {"at": (0, 0, -STENCIL_T - 0.5), "normal": (0, 0, -1), "params": ["STENCIL", "SHAPE_W"]},
-        "Stencil flange": {"at": (HOP_D / 2 - 1.5, 0, -STENCIL_T - 0.5), "normal": (0, 0, -1),
+        "Stencil flange": {"at": (FLANGE_D / 2 - 1.5, 0, -STENCIL_T - 0.5), "normal": (0, 0, -1),
                            "params": ["STENCIL_T", "STENCIL_PLAY", "COLLAR_W"]},
         "Snap fit": {"at": (HOP_ID / 2 + BOT_WALL + 0.5, 0, SNAP_Z), "normal": (1, 0, 0),
                      "params": ["SNAP_BEAD", "SNAP_TAB_W", "BOT_WALL", "KEY_W"]},

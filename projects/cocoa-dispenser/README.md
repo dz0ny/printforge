@@ -37,7 +37,7 @@ from the CAD views. The CAD views are the truth.
   the top of the travel. Nothing touches the middle of the sieve. Version 3 had a round
   agitator foot on the rod there, which held the cocoa above it and packed it onto the
   middle holes.
-- The **body** is one thin tube, 4 lines thick and 69 mm wide. Its bore guides the cup
+- The **body** is one thin tube, 69 mm wide, with a 3 line (1.35 mm) wall between its two thicker bands. Its bore guides the cup
   with 0.3 mm play per side. It has no foot: you hold it just over the coffee. The
   twelve grip ribs start at the bottom rim, on the bed, and end under the thick bayonet
   band of the lid. The bottom band is only 2.25 mm thick.
@@ -96,7 +96,7 @@ than two lines, so `SHAPE_W` goes from 36 to 50.
 
 | Part | Print orientation | Notes |
 |---|---|---|
-| Body | snap band down, as used | tube, a slim band at the bottom with the snap groove and the key slot, a thick band at the top with three L grooves for the lid, twelve grip ribs from the bottom rim up; 69 mm wide, 109 mm tall |
+| Body | snap band down, as used, with an 8 mm brim inside and out: it is tall on a thin ring and came loose without one | tube, a slim band at the bottom with the snap groove and the key slot, a thick band at the top with three L grooves for the lid, twelve grip ribs from the bottom rim up; 69 mm wide, 109 mm tall |
 | Stencil | flange down | heart or another shape cut out of a notched flange with two grip ears; the low guide ring, the two tall snap tabs and the key stand up; the beads have 45° flanks: no overhangs |
 | Cup | floor down, as used | sieve, wall, three ribs, stem, stop collar and the rack rod in one part, 91 mm tall. The holes print vertical, the ribs lean 45°, a 45° cone under the stem and under the collar, and the down flanks of the teeth are 41° from vertical: no supports |
 | Lid | upside down, flat top on the bed | plug with three bayonet lugs (1 mm overhangs), notched plate, square guide hole, pour opening; the tongue stands vertical in its pocket |
@@ -158,6 +158,8 @@ because meshing the holes for every check took minutes. A warm run takes about 3
   `print_settings.json`. Write it again after a build with
   `uv run make_3mf.py body.stl lid.stl cup.stl knob.stl stencils/*.stl --settings print_settings.json --template bambu_p1s_0.4.config --out cocoa_dispenser_v4.3mf`.
   Make a new project from `cocoa_dispenser_plate.stl` before printing version 4.
+- `cocoa_body_test_15mm.3mf` is the bottom 15 mm of the body (8 g) to test the bed grip and the stencil snap, and
+  `cocoa_body_brim.3mf` the whole body (47 g). Both are for PCTG on a textured plate, with the brim.
 - `uv run cocoa_dispenser.py --serve` opens the configurator on port 8768. It shows
   the 35 settings a user should change: the stencil shape, sizes, fits, the taps, the
   tongue and the knob.

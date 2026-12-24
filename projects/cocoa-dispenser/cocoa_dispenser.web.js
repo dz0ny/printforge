@@ -137,7 +137,7 @@ function pfModel(P, pf) {
     c(P.GROOVE_FLOOR >= 1.5, "too little body wall under the bayonet grooves");
     c(P.BAY_WALL - P.LUG_D - 0.2 >= 2 * P.LINE, "the body wall behind the grooves is thinner than two lines");
     c(P.HOP_D / 2 + P.GRIP_PROUD <= P.HOP_ID / 2 + P.BAY_WALL, "the grip ribs stick out past the bayonet band they stand on");
-    if (P.EAR_L > 0 && P.EAR_H > 0) c(P.HOP_D / 2 + P.EAR_L > P.EAR_IN + 4, "the ear tabs are under 4 mm deep: lengthen EAR_L");
+    if (P.EAR_L > 0 && P.EAR_H > 0) c(P.FLANGE_D / 2 + P.EAR_L > P.EAR_IN + 4, "the ear tabs are under 4 mm deep: lengthen EAR_L");
     const bite = P.COLLAR_OD / 2 + P.SNAP_BEAD - P.HOP_ID / 2;
     c(0.2 <= bite && bite <= 0.5, `the snap beads bite ${bite.toFixed(2)} mm into the body groove: 0.2 to 0.5 holds and still comes off`);
     c(P.BOT_WALL - P.SNAP_BEAD >= 3 * P.LINE, "the body wall behind the snap groove is thinner than three lines");
@@ -256,19 +256,19 @@ function pfModel(P, pf) {
   }
 
   function stencil(name) {
-    let st = cyl(P.HOP_D, P.STENCIL_T, -P.STENCIL_T);
+    let st = cyl(P.FLANGE_D, P.STENCIL_T, -P.STENCIL_T);
     const cuts = [];
     for (let k = 0; k < 18; k++) {
       const a = (2 * Math.PI * (k + 0.5)) / 18;
-      cuts.push(cyl(2.0, P.STENCIL_T + 2, -P.STENCIL_T - 1, 16).translate((P.HOP_D / 2) * Math.cos(a), (P.HOP_D / 2) * Math.sin(a), 0));
+      cuts.push(cyl(2.0, P.STENCIL_T + 2, -P.STENCIL_T - 1, 16).translate((P.FLANGE_D / 2) * Math.cos(a), (P.FLANGE_D / 2) * Math.sin(a), 0));
     }
     st = st.subtract(U(cuts));
     if (P.EAR_L > 0) {
-      const tip = P.HOP_D / 2 + P.EAR_L, rc = Math.min(7.0, P.EAR_W / 2, P.EAR_L - 1.0), h = P.STENCIL_T + P.EAR_H;
+      const tip = P.FLANGE_D / 2 + P.EAR_L, rc = Math.min(7.0, P.EAR_W / 2, P.EAR_L - 1.0), h = P.STENCIL_T + P.EAR_H;
       const ears = [];
       for (const a of [0, 180]) {
         let ear = U([
-          rect(tip - rc - P.HOP_D / 2 + 2, P.EAR_W, h, (P.HOP_D / 2 - 2 + tip - rc) / 2, 0, -P.STENCIL_T),
+          rect(tip - rc - P.FLANGE_D / 2 + 2, P.EAR_W, h, (P.FLANGE_D / 2 - 2 + tip - rc) / 2, 0, -P.STENCIL_T),
           P.EAR_W > 2 * rc ? rect(rc, P.EAR_W - 2 * rc, h, tip - rc / 2, 0, -P.STENCIL_T) : null,
           ...[-1, 1].map((y) => cyl(2 * rc, h, -P.STENCIL_T, 64).translate(tip - rc, y * (P.EAR_W / 2 - rc), 0))]);
         if (P.EAR_H > 0) ear = ear.subtract(rect(2 * P.EAR_IN, P.EAR_W + 2, h + 2, 0, 0, 0));
