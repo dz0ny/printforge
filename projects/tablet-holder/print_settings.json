@@ -1,0 +1,14 @@
+{
+  "_why": "Prints standing on its front edge, so the lips, hoods and hook need no supports. 4 wall loops make the thin tongue and lips solid. The narrow footprint needs a wide brim. Use PETG: the tongue bends on every click, and PLA would crack.",
+  "layer_height": "0.2",
+  "initial_layer_print_height": "0.2",
+  "wall_loops": "4",
+  "top_shell_layers": "5",
+  "bottom_shell_layers": "5",
+  "sparse_infill_density": "30%",
+  "sparse_infill_pattern": "gyroid",
+  "enable_support": "0",
+  "brim_type": "outer_only",
+  "brim_width": "8",
+  "seam_position": "aligned"
+}

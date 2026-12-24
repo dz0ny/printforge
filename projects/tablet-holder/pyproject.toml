@@ -1,0 +1,12 @@
+[project]
+name = "tablet-holder"
+description = "Flat holder that clamps the kickstand of a Lenovo Yoga Tablet 2 Pro, made with smlibpy"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "smlibpy==0.6.2",
+    "printforge-configurator",
+]
+
+[tool.uv.sources]
+printforge-configurator = { path = "../../skills/cad-print-design/configurator", editable = true }
