@@ -34,6 +34,7 @@ phone scan of 2026-12-25.
 | `check_part.py` | The checker. All checks pass |
 | `device()`, `features()` in `mixer_sleeve.py` | The mixer body as a ghost for the configurator, and the named features with the settings behind each, used for the view tags and for click-to-highlight |
 | `sections.png` | Cross-sections through the lip and the end stop |
+| `top_clip.py`, `.stl`, `.step`, `.3mf` | The removable top clip, a separate small print |
 
 ## Rebuild
 
@@ -112,6 +113,33 @@ Use these names when you ask for a change.
 | `NOZZLE`, `LINE`, `LAYER` | 0.4, 0.45, 0.28 mm | Printer settings the thicknesses are counted in |
 
 Outside size: 198.2 × 38.4 × 213.5 mm.
+
+## Top clip
+
+A separate, removable clip that keeps the top of the mixer from coming forward, like the end lip does at the bottom.
+It is not printed yet.
+
+<p align="center">
+  <img src="./views/top_clip.png" alt="The top clip alone, in the sleeve, cut through a stud, and from the other side" width="900" />
+</p>
+
+Slide the mixer in first. Then push the clip down over the top edge of the back plate: the short tongue goes between
+the plate and the mixer, and the springy tongue goes behind the plate, where its three studs snap into the second row of
+vents. Pull the clip up to take it off.
+
+- It is 38 mm wide, three vents, and sits left of the USB socket, behind the MIC 2 and FX SEND jacks.
+- It needs 3.7 mm free behind the back plate, down to 32 mm from the top edge.
+- The mixer's depth, `MIX_LEN` 220.7 mm, comes from the scan. Measure it: if it differs, change it and rebuild.
+- The arm is 4 mm thick at the lip (`ARM`) and 6.5 mm at the back plate (`ARM_ROOT`), where the load is highest.
+- `MARK` cuts three hexes into the back of the arm for looks; 0 leaves it plain.
+- `STUD_H` sets how hard it snaps, `LIP` how far it reaches over the jack panel, and `HEX_FIRST` which vents it uses.
+- `top_clip.3mf` lies on its side, so the layers run along the arm. No supports, about 25 min and 16 g.
+
+```bash
+uv run top_clip.py --views
+uv run make_3mf.py top_clip.stl --settings print_settings.json \
+  --template bambu_p1s_0.4.config --out top_clip.3mf
+```
 
 ## Print settings
 
