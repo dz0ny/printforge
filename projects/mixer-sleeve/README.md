@@ -72,7 +72,7 @@ Use these names when you ask for a change.
 | Open end | The top, where the mixer slides in |
 | End stop | The stop at the bottom that carries the mixer. It wraps around the mixer's round front edge from wall to wall, and its outside curves the same way, so no ridge meets the hand. Its corners are almost square in plan, like the mixer's. It has no vents |
 | Corner triangles | Only with `END_H` under `END_TOP`: at each wall the stop then runs down along a smooth S curve 20 mm wide |
-| End lip | The top of the stop, from wall to wall, that keeps the mixer from coming forward off the stop. The mixer's front leans back 4.4 mm up to its panel, and the lip follows it. It then goes on over the panel at 45°, about 2 mm past the panel's edge, so it prints without supports. Its tip is round |
+| End lip | The top of the stop, from wall to wall, that keeps the mixer from coming forward off the stop. The mixer's front leans back 4.4 mm up to its panel, and the lip follows it for 2.5 mm. It ends about 2 mm below the panel, so the hand does not drag over it, and prints without supports. Its tip is round |
 | Back vents | 11.5 mm hexes in the back. The side walls are solid since the first print broke there |
 | Floor fillet | The 6 mm rounding between the walls and the back plate |
 | Gussets | Optional 10 mm ribs at 45° on the outside of each wall, off by default (`GUSSETS`) |
@@ -96,10 +96,10 @@ Use these names when you ask for a change.
 | `LIP_BULGE` | 0 mm | Extra lip reach in the middle of the lips, off because it prints over air |
 | `LIP_FILL_SLACK` | 0.1 mm | How much shallower than `LIP` the bevel may be. More leaves a flat part at the wall, which sags and snaps |
 | `LIP_FREE` | 80 mm | No lip on this length at the open end. The raised jack section needs about 74 mm |
-| `END_TOP`, `END_H` | 36 mm, 36 mm | Height of the end lip, to which the side walls slope down, and of the stop beside it. A lower `END_H` dips between the walls and a shorter lip |
-| `END_LIP_W`, `END_LIP` | 200 mm, 7 mm | Length and reach of the end lip, from the stop. A length over the stop runs into both walls; 0 leaves the stop plain |
-| `END_LIP_GAP` | 1.8 mm | Play over the mixer under the end lip. It covers the error of the scan, about 1 mm |
-| `END_ROUND`, `TIP_ROUND` | 12 mm, 1.5 mm | Radius of the outside of the stop and wall ends, and of the lip tip |
+| `END_TOP`, `END_H` | 27 mm, 27 mm | Height of the end lip, to which the side walls slope down, and of the stop beside it. A lower `END_H` dips between the walls and a shorter lip |
+| `END_LIP_W`, `END_LIP` | 200 mm, 2.5 mm | Length and reach of the end lip, from the stop. A length over the stop runs into both walls; 0 leaves the stop plain |
+| `END_LIP_GAP` | 1.2 mm | Play over the mixer under the end lip. It covers the error of the scan, about 1 mm |
+| `END_ROUND`, `TIP_ROUND` | 4 mm, 1.2 mm | Radius of the outside of the stop and wall ends, and of the lip tip |
 | `MIX_NOSE_H`, `MIX_LEAN` | 14.5 mm, 4.4 mm | Height where the mixer's front starts to lean back, and how far it leans up to the panel. From the scan |
 | `MIX_KNOB_D` | 18 mm | Distance from the front to the first knobs, from the scan |
 | `MIX_CORNER_R` | 3 mm | Radius of the mixer's front corners from above. Estimated from photos, about ±2 mm |
@@ -130,7 +130,7 @@ for a part that holds weight on a wall for years, switch the filament to PETG or
 `web/index.html` is the configurator running in the browser on manifold-3d, published at
 <https://dz0ny.github.io/printforge/mixer-sleeve/> on every push to main. The geometry is ported by hand in `mixer_sleeve.web.js`; the
 settings and the derived sizes are translated from `mixer_sleeve.py` by the skill's
-`web/export_web.py`. The part matches smlibpy closely: 177.61 against 177.60 cm³, with small thin skins
+`web/export_web.py`. The part matches smlibpy closely: 168.92 against 168.99 cm³, with small thin skins
 on either side where the two round off curves differently. It has the curved stop and end lip, the 45° bevel under
 the side lips, the slope of the walls and the 1 mm rounds. The .py stays the source of the STEP, the views and
 the printed STL.

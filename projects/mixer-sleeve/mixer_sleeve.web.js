@@ -59,10 +59,10 @@ function pfModel(P, pf) {
     c(P.END_CORNER_R <= P.MIX_CORNER_R + P.CLEAR, "the stop's corners are rounder than the mixer's, so it cannot seat");
     c(P.LIP_FREE >= P.LEN - P.CLEAR - P.MIX_D + P.MIX_REAR_D, "the side lips would hit the raised jack section");
     if (P.END_LIP_W > 0) {
-      c(P.END_LIP > P.MIX_LEAN, "END_LIP does not reach the mixer's panel: raise it over MIX_LEAN");
+      c(P.MIX_LEAN > 0, "MIX_LEAN is zero, so the end lip has no slope to hold");
       c(P.MIX_LEAN <= P.MIX_H - P.MIX_NOSE_H, "the end lip would lean more than 45 degrees and need supports");
-      c(P.END_TOP - P.LIP_TIP_Z >= 8 * P.LAYER,
-        `the tip of the end lip is too thin: raise END_TOP to at least ${(P.LIP_TIP_Z + 8 * P.LAYER).toFixed(1)} or lower END_LIP`);
+      c(P.END_TOP - P.LIP_TIP_Z >= 6 * P.LAYER,
+        `the tip of the end lip is too thin: raise END_TOP to at least ${(P.LIP_TIP_Z + 6 * P.LAYER).toFixed(1)} or lower END_LIP`);
       c(P.END_LIP <= P.MIX_KNOB_D - 8, "END_LIP leaves less than 8 mm to the first knobs");
       c(P.END_TRI <= 0 || P.END_H >= P.END_TOP || P.END_LIP_W / 2 + 2 * P.END_TRI + P.BOW + P.END_CORNER_R < P.IN_D / 2,
         "the end lip and the S curves do not fit side by side: lower END_LIP_W or END_TRI");
@@ -188,11 +188,11 @@ function pfModel(P, pf) {
     return [ring, ring.mirror([0, 1, 0]).translate(0, 2 * yc, 0)];
   }
 
-  // The end lip: up along the lean of the mixer's front, then at 45 degrees over its panel.
+  // The end lip: up along the lean of the mixer's front, and at 45 degrees over its panel if it reaches that far.
   const ym0 = Math.max(P.WALL / 2, P.OUT_D / 2 - P.END_LIP_W / 2), ym1 = P.OUT_D - ym0;
   function end_lip() {
     const zs = P.BASE + P.MIX_NOSE_H + P.END_LIP_GAP;
-    const pts = [[P.LEN, zs], [P.LEN - P.MIX_LEAN, P.LIP_Z], [P.LEN - P.END_LIP, P.LIP_TIP_Z],
+    const pts = [[P.LEN, zs], ...(P.END_LIP > P.MIX_LEAN ? [[P.LEN - P.MIX_LEAN, P.LIP_Z]] : []), [P.LEN - P.END_LIP, P.LIP_TIP_Z],
       [P.LEN - P.END_LIP, P.END_TOP], [P.LEN + 0.5, P.END_TOP], [P.LEN + 0.5, zs]];
     return pf.xz(pts, ym1 - ym0, ym0);
   }

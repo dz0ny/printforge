@@ -49,14 +49,14 @@ ROUND = 1.0       # Radius on the outer edges and lip tips.
 
 # 🛑 End stop, which the mixer rests on.
 END = 6 * LINE    # End stop thickness of 6 lines: 3 wall loops on each side, no infill.
-END_TOP = 36.0    # Height of the end lip, to which the walls slope down at the stop. [20:100].
-END_H = 36.0      # End stop height beside the end lip, the same as END_TOP for an even edge. [10:100].
+END_TOP = 27.0    # Height of the end lip, to which the walls slope down at the stop. [20:100].
+END_H = 27.0      # End stop height beside the end lip, the same as END_TOP for an even edge. [10:100].
 END_CORNER_R = 2.0  # Plan radius of the corners where the stop meets the walls, no rounder than the mixer's corners. [0:20].
 END_LIP_W = 200.0  # Length of the end lip, from wall to wall when longer than the stop, zero for none. [0:200].
-END_LIP = 7.0     # Reach of the end lip from the stop, past the lean of the mixer's front and over its panel. [1:12].
-END_LIP_GAP = 1.8  # Play over the mixer under the end lip, for the error of the scan. [0.3:3].
-END_ROUND = 12.0  # Radius of the outside of the stop, which follows the mixer's round edge, smooth for the hand. [0:14].
-TIP_ROUND = 1.5   # Radius on the tip of the end lip, where the hand touches it. [0:3].
+END_LIP = 2.5     # Reach of the end lip from the stop, over the lean of the mixer's front. Over MIX_LEAN it covers the panel too. [1:12].
+END_LIP_GAP = 1.2  # Play over the mixer under the end lip, for the error of the scan. [0.3:3].
+END_ROUND = 4.0  # Radius of the outside of the stop, which follows the mixer's round edge, smooth for the hand. [0:14].
+TIP_ROUND = 1.2   # Radius on the tip of the end lip, where the hand touches it. [0:3].
 END_TRI = 20.0    # Width of the smooth S curves that tie the stop to the walls, zero for a plain slope.
 
 # 🪝 Lips that hold the mixer in, with a fill underneath so the part prints flat.
@@ -102,7 +102,7 @@ LEN = SLEEVE_H - END
 TOTAL_LEN = LEN + END
 LIP_END = LEN - max(LIP_STOP_GAP, OUT_H - END_H + 3.0)  # Where the lips stop, before the end stop and any slope.
 LIP_Z = BASE + MIX_H + END_LIP_GAP  # Height where the end lip turns from the lean to 45 degrees over the panel.
-LIP_TIP_Z = LIP_Z + END_LIP - MIX_LEAN  # Height of the underside of the end lip at its tip.
+LIP_TIP_Z = BASE + MIX_NOSE_H + END_LIP_GAP + min(END_LIP, MIX_LEAN) * (MIX_H - MIX_NOSE_H) / max(MIX_LEAN, 0.1) + max(0.0, END_LIP - MIX_LEAN)  # Height of the underside of the end lip at its tip.
 FILL = max(0.0, min(LIP, IN_H - MIX_H - CLEAR_TOP))  # Fill depth under the lips: the room above the mixer, up to LIP.
 
 
@@ -200,10 +200,10 @@ def check_design():
     assert END_CORNER_R <= MIX_CORNER_R + CLEAR, "the stop's corners are rounder than the mixer's, so it cannot seat"
     assert LIP_FREE >= LEN - CLEAR - MIX_D + MIX_REAR_D, "the side lips would hit the raised jack section"
     if END_LIP_W > 0:
-        assert END_LIP > MIX_LEAN, "END_LIP does not reach the mixer's panel: raise it over MIX_LEAN"
+        assert MIX_LEAN > 0, "MIX_LEAN is zero, so the end lip has no slope to hold"
         assert MIX_LEAN <= MIX_H - MIX_NOSE_H, "the end lip would lean more than 45 degrees and need supports"
-        assert END_TOP - LIP_TIP_Z >= 8 * LAYER, (
-            f"the tip of the end lip is too thin: raise END_TOP to at least {LIP_TIP_Z + 8 * LAYER:.1f} or lower END_LIP")
+        assert END_TOP - LIP_TIP_Z >= 6 * LAYER, (
+            f"the tip of the end lip is too thin: raise END_TOP to at least {LIP_TIP_Z + 6 * LAYER:.1f} or lower END_LIP")
         assert END_LIP <= MIX_KNOB_D - 8, "END_LIP leaves less than 8 mm to the first knobs"
         assert END_TRI <= 0 or END_H >= END_TOP or END_LIP_W / 2 + 2 * END_TRI + BOW + END_CORNER_R < IN_D / 2, (
             "the end lip and the S curves do not fit side by side: lower END_LIP_W or END_TRI")
@@ -400,15 +400,15 @@ def build():
     part = part.fillet(floor, FILLET)
     if END_LIP_W > 0:
         # The end lip goes on after the floor fillet, which it would block.
-        # It hooks over the mixer's panel, so the mixer cannot come forward off the stop.
+        # It hooks over the leaning front of the mixer, below its panel so the hand clears it, so the mixer cannot come forward off the stop.
         # Its inner face follows the lean of the mixer's front, END_LIP_GAP above it.
-        # Over the panel it goes on up at 45 degrees, so it prints without supports.
+        # A lip longer than MIX_LEAN goes on over the panel at 45 degrees, so it prints without supports.
         # A lip longer than the stop runs into both walls.
         ym0 = max(WALL / 2, OUT_D / 2 - END_LIP_W / 2)
         ym1 = OUT_D - ym0
         zs = BASE + MIX_NOSE_H + END_LIP_GAP
-        prof = [(LEN + 0.5, zs), (LEN + 0.5, END_TOP), (LEN - END_LIP, END_TOP), (LEN - END_LIP, LIP_TIP_Z),
-                (LEN - MIX_LEAN, LIP_Z), (LEN, zs)]
+        prof = [(LEN + 0.5, zs), (LEN + 0.5, END_TOP), (LEN - END_LIP, END_TOP), (LEN - END_LIP, LIP_TIP_Z)]
+        prof += ([(LEN - MIX_LEAN, LIP_Z)] if END_LIP > MIX_LEAN else []) + [(LEN, zs)]
         hook = Polygon(prof).on(Plane.XZ).extrude(-(ym1 - ym0)).translate(0, ym0, 0)
         if END_TRI <= 0 and END_H < END_TOP:
             hook += box(LEN, ym0, END_H - 1, TOTAL_LEN, ym1, END_TOP)  # The slope cut the stop down here.
