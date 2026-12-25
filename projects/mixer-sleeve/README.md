@@ -11,12 +11,11 @@ reachable through the open front, and the rear jacks stay free at the top.
   <img src="./views/sheet.png" alt="Labeled views of the mixer sleeve" width="900" />
 </p>
 
-**Printed and fitted on 2026-10-23**, at commit d45bee2: 190/188/189 mm
-widths, 34 mm walls, 3.4 mm lips, 80 mm lip-free zone. The first print at
-191 mm straight walls had side play and a wall broke off; this one is the
-keeper. The current design adds the end lip, deeper side lips and a taller end
-stop, and is not printed yet. The end lip follows the front of the mixer from a
-phone scan of 2026-12-25.
+**Printed and fitted on 2026-12-25**: the current design, with the low end lip,
+the deeper side lips and the taller end stop, fits the mixer perfectly. The end
+lip follows the front of the mixer from a phone scan of the same day. An earlier
+version, commit d45bee2, was fitted on 2026-10-23. The first print, at 191 mm with
+straight walls, had side play and a wall broke off.
 
 ## Files
 
@@ -150,7 +149,7 @@ uv run make_3mf.py top_clip.stl --settings print_settings.json \
 - 0.4 mm nozzle, 0.28 mm layers (0.2 mm first layer), 4 wall loops
 - 15% gyroid sparse infill, 4 top and 3 bottom shell layers, aligned seam, auto brim
 
-On a P1S the fitted version (d45bee2) slices to 122 layers, about 3 h 14 min and 153 g of PLA.
+On a P1S the current version slices to about 3 h 27 min and 168 g of PLA.
 The floor edge at the open end stays sharp: smlibpy cannot round it where it runs into the floor fillets. The template uses PLA;
 for a part that holds weight on a wall for years, switch the filament to PETG or ASA.
 
