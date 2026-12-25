@@ -232,7 +232,7 @@ function pfParams(over = {}) {
   P.MIX_W_BOTTOM = ("MIX_W_BOTTOM" in over) ? over.MIX_W_BOTTOM : 188.0;
   P.MIX_W_TOP = ("MIX_W_TOP" in over) ? over.MIX_W_TOP : 189.0;
   P.MIX_W_AT = ("MIX_W_AT" in over) ? over.MIX_W_AT : 110.0;
-  P.MIX_D = ("MIX_D" in over) ? over.MIX_D : 215.0;
+  P.MIX_D = ("MIX_D" in over) ? over.MIX_D : 220.7;
   P.MIX_H = ("MIX_H" in over) ? over.MIX_H : 26.0;
   P.FOOT_H = ("FOOT_H" in over) ? over.FOOT_H : 3.0;
   P.EDGE_R = ("EDGE_R" in over) ? over.EDGE_R : 3.0;
@@ -240,7 +240,7 @@ function pfParams(over = {}) {
   P.MIX_LEAN = ("MIX_LEAN" in over) ? over.MIX_LEAN : 4.4;
   P.MIX_KNOB_D = ("MIX_KNOB_D" in over) ? over.MIX_KNOB_D : 18.0;
   P.MIX_CORNER_R = ("MIX_CORNER_R" in over) ? over.MIX_CORNER_R : 3.0;
-  P.MIX_REAR_D = ("MIX_REAR_D" in over) ? over.MIX_REAR_D : 79.0;
+  P.MIX_REAR_D = ("MIX_REAR_D" in over) ? over.MIX_REAR_D : 84.7;
   P.MIX_REAR_H = ("MIX_REAR_H" in over) ? over.MIX_REAR_H : 37.0;
   P.NOZZLE = ("NOZZLE" in over) ? over.NOZZLE : 0.4;
   P.LINE = ("LINE" in over) ? over.LINE : 0.45;
@@ -285,6 +285,28 @@ function pfParams(over = {}) {
   P.SIDE_HEX = ("SIDE_HEX" in over) ? over.SIDE_HEX : 9.0;
   P.SIDE_MARGIN = ("SIDE_MARGIN" in over) ? over.SIDE_MARGIN : 2.0;
   P.END_VENTS = ("END_VENTS" in over) ? over.END_VENTS : false;
+  P.CLIP_HEXES = ("CLIP_HEXES" in over) ? over.CLIP_HEXES : 3;
+  P.CLIP_HEX_FIRST = ("CLIP_HEX_FIRST" in over) ? over.CLIP_HEX_FIRST : 2;
+  P.CLIP_SIDE = ("CLIP_SIDE" in over) ? over.CLIP_SIDE : 1.35;
+  P.CLIP_LIP = ("CLIP_LIP" in over) ? over.CLIP_LIP : 5.0;
+  P.CLIP_LIP_T = ("CLIP_LIP_T" in over) ? over.CLIP_LIP_T : 4.6;
+  P.CLIP_ARM = ("CLIP_ARM" in over) ? over.CLIP_ARM : 4.0;
+  P.CLIP_ARM_ROOT = ("CLIP_ARM_ROOT" in over) ? over.CLIP_ARM_ROOT : 6.5;
+  P.CLIP_STUD_H = ("CLIP_STUD_H" in over) ? over.CLIP_STUD_H : 1.6;
+  P.CLIP_STUD_GAP = ("CLIP_STUD_GAP" in over) ? over.CLIP_STUD_GAP : 0.3;
+  P.CLIP_SPRING = ("CLIP_SPRING" in over) ? over.CLIP_SPRING : (4 * P.LINE);
+  P.CLIP_SPRING_ROOT = ("CLIP_SPRING_ROOT" in over) ? over.CLIP_SPRING_ROOT : 2.5;
+  P.CLIP_JAW = ("CLIP_JAW" in over) ? over.CLIP_JAW : 2.0;
+  P.CLIP_JAW_L = ("CLIP_JAW_L" in over) ? over.CLIP_JAW_L : 16.0;
+  P.CLIP_GRIP_GAP = ("CLIP_GRIP_GAP" in over) ? over.CLIP_GRIP_GAP : 0.15;
+  P.CLIP_PLAY_X = ("CLIP_PLAY_X" in over) ? over.CLIP_PLAY_X : 1.0;
+  P.CLIP_PLAY_Z = ("CLIP_PLAY_Z" in over) ? over.CLIP_PLAY_Z : 1.2;
+  P.CLIP_BACK_R = ("CLIP_BACK_R" in over) ? over.CLIP_BACK_R : 9.0;
+  P.CLIP_TOP_R = ("CLIP_TOP_R" in over) ? over.CLIP_TOP_R : 6.0;
+  P.CLIP_ROUND = ("CLIP_ROUND" in over) ? over.CLIP_ROUND : 1.7;
+  P.CLIP_TIP_CORNER = ("CLIP_TIP_CORNER" in over) ? over.CLIP_TIP_CORNER : 3.0;
+  P.CLIP_EDGE = ("CLIP_EDGE" in over) ? over.CLIP_EDGE : 0.6;
+  P.CLIP_MARK = ("CLIP_MARK" in over) ? over.CLIP_MARK : 0.9;
   P.IN_D = ("IN_D" in over) ? over.IN_D : (P.MIX_W + (2 * P.CLEAR));
   P.BOW = ("BOW" in over) ? over.BOW : ((P.MIX_W - Math.min(P.MIX_W_BOTTOM, P.MIX_W_TOP)) / 2);
   P.OUT_D = ("OUT_D" in over) ? over.OUT_D : (P.IN_D + (2 * P.WALL));
@@ -299,7 +321,7 @@ function pfParams(over = {}) {
   return P;
 }
 
-const PF_SETTINGS = [{"title": "Mixer body width in mm, which is barrel shaped", "icon": "🎛️", "params": [{"name": "MIX_W", "value": 190.0, "type": "number", "description": "Width at the widest point of the body.", "min": 100, "max": 300}, {"name": "MIX_W_BOTTOM", "value": 188.0, "type": "number", "description": "Width at the bottom edge, which rests on the end stop.", "min": 100, "max": 300}, {"name": "MIX_W_TOP", "value": 189.0, "type": "number", "description": "Width where the open end of the sleeve crosses the body, 211 mm up.", "min": 100, "max": 300}, {"name": "MIX_W_AT", "value": 110.0, "type": "number", "description": "Distance from the bottom edge to the widest point.", "min": 0, "max": 250}]}, {"title": "Mixer body depth and height in mm", "icon": "📏", "params": [{"name": "MIX_D", "value": 215.0, "type": "number", "description": "Depth, front to back, along the slide axis.", "min": 100, "max": 400}, {"name": "MIX_H", "value": 26.0, "type": "number", "description": "Body thickness with feet, without knobs.", "min": 10, "max": 80}, {"name": "FOOT_H", "value": 3.0, "type": "number", "description": "Height of the rubber feet, which lift the edges of the body.", "min": 0, "max": 10}, {"name": "EDGE_R", "value": 3.0, "type": "number", "description": "Radius of the bottom edges of the body, which the floor fillet must clear.", "min": 0, "max": 10}, {"name": "MIX_NOSE_H", "value": 14.5, "type": "number", "description": "Height of the front edge where it starts to lean back, from the scan.", "min": 5, "max": 25}, {"name": "MIX_LEAN", "value": 4.4, "type": "number", "description": "How far the front edge leans back from there up to the panel, from the scan.", "min": 0, "max": 15}, {"name": "MIX_KNOB_D", "value": 18.0, "type": "number", "description": "Distance from the front to the first knobs, from the scan.", "min": 5, "max": 60}, {"name": "MIX_CORNER_R", "value": 3.0, "type": "number", "description": "Radius of the front corners seen from above, from photos.", "min": 0, "max": 20}, {"name": "MIX_REAR_D", "value": 79.0, "type": "number", "description": "Length of the raised jack section at the rear with its slope, from photos.", "min": 0, "max": 150}, {"name": "MIX_REAR_H", "value": 37.0, "type": "number", "description": "Thickness of the raised jack section with feet, from photos.", "min": 10, "max": 80}]}, {"title": "Sleeve size in mm", "icon": "📐", "params": [{"name": "CLEAR", "value": 0.5, "type": "number", "description": "Gap on each side and at the end stop.", "min": 0.2, "max": 1.5}, {"name": "SLEEVE_H", "value": 213.5, "type": "number", "description": "Total height with the end stop, below the mic hinge.", "min": 50, "max": 400}, {"name": "WALL_H", "value": 38.4, "type": "number", "description": "Outer side wall height, from the floor to the lip top, with room for a full 45 degree bevel under the lips.", "min": 20, "max": 100}]}, {"title": "End stop, which the mixer rests on", "icon": "🛑", "params": [{"name": "END_TOP", "value": 27.0, "type": "number", "description": "Height of the end lip, to which the walls slope down at the stop.", "min": 20, "max": 100}, {"name": "END_H", "value": 27.0, "type": "number", "description": "End stop height beside the end lip, the same as END_TOP for an even edge.", "min": 10, "max": 100}, {"name": "END_CORNER_R", "value": 2.0, "type": "number", "description": "Plan radius of the corners where the stop meets the walls, no rounder than the mixer's corners.", "min": 0, "max": 20}, {"name": "END_LIP_W", "value": 200.0, "type": "number", "description": "Length of the end lip, from wall to wall when longer than the stop, zero for none.", "min": 0, "max": 200}, {"name": "END_LIP", "value": 2.5, "type": "number", "description": "Reach of the end lip from the stop, over the lean of the mixer's front. Over MIX_LEAN it covers the panel too.", "min": 1, "max": 12}, {"name": "END_LIP_GAP", "value": 1.2, "type": "number", "description": "Play over the mixer under the end lip, for the error of the scan.", "min": 0.3, "max": 3}, {"name": "END_ROUND", "value": 4.0, "type": "number", "description": "Radius of the outside of the stop, which follows the mixer's round edge, smooth for the hand.", "min": 0, "max": 14}, {"name": "TIP_ROUND", "value": 1.2, "type": "number", "description": "Radius on the tip of the end lip, where the hand touches it.", "min": 0, "max": 3}]}, {"title": "Lips that hold the mixer in, with a fill underneath so the part prints flat", "icon": "🪝", "params": [{"name": "LIP_BULGE", "value": 0.0, "type": "number", "description": "Extra lip reach in the middle of the lip, which tapers to none at the lip ends.", "min": 0, "max": 10}]}, {"title": "Gussets: 45 degree ribs on the outside of each wall, against side knocks", "icon": "🔺", "params": [{"name": "GUSSETS", "value": false, "type": "bool", "description": "Ribs on the outside of the walls, off for smooth walls.", "min": 0, "max": 1}]}, {"title": "Side and end vents", "icon": "🪟", "params": [{"name": "SIDE_VENTS", "value": false, "type": "bool", "description": "Side vents, off because they made the walls weak.", "min": 0, "max": 1}, {"name": "END_VENTS", "value": false, "type": "bool", "description": "Vents in the end stop, off because the stop carries the mixer.", "min": 0, "max": 1}]}];
+const PF_SETTINGS = [{"title": "Mixer body width in mm, which is barrel shaped", "icon": "🎛️", "params": [{"name": "MIX_W", "value": 190.0, "type": "number", "description": "Width at the widest point of the body.", "min": 100, "max": 300}, {"name": "MIX_W_BOTTOM", "value": 188.0, "type": "number", "description": "Width at the bottom edge, which rests on the end stop.", "min": 100, "max": 300}, {"name": "MIX_W_TOP", "value": 189.0, "type": "number", "description": "Width where the open end of the sleeve crosses the body, 211 mm up.", "min": 100, "max": 300}, {"name": "MIX_W_AT", "value": 110.0, "type": "number", "description": "Distance from the bottom edge to the widest point.", "min": 0, "max": 250}]}, {"title": "Mixer body depth and height in mm", "icon": "📏", "params": [{"name": "MIX_D", "value": 220.7, "type": "number", "description": "Depth, front to back, along the slide axis, from the scan.", "min": 100, "max": 400}, {"name": "MIX_H", "value": 26.0, "type": "number", "description": "Body thickness with feet, without knobs.", "min": 10, "max": 80}, {"name": "FOOT_H", "value": 3.0, "type": "number", "description": "Height of the rubber feet, which lift the edges of the body.", "min": 0, "max": 10}, {"name": "EDGE_R", "value": 3.0, "type": "number", "description": "Radius of the bottom edges of the body, which the floor fillet must clear.", "min": 0, "max": 10}, {"name": "MIX_NOSE_H", "value": 14.5, "type": "number", "description": "Height of the front edge where it starts to lean back, from the scan.", "min": 5, "max": 25}, {"name": "MIX_LEAN", "value": 4.4, "type": "number", "description": "How far the front edge leans back from there up to the panel, from the scan.", "min": 0, "max": 15}, {"name": "MIX_KNOB_D", "value": 18.0, "type": "number", "description": "Distance from the front to the first knobs, from the scan.", "min": 5, "max": 60}, {"name": "MIX_CORNER_R", "value": 3.0, "type": "number", "description": "Radius of the front corners seen from above, from photos.", "min": 0, "max": 20}, {"name": "MIX_REAR_D", "value": 84.7, "type": "number", "description": "Length of the raised jack section at the rear with its slope, from the scan.", "min": 0, "max": 150}, {"name": "MIX_REAR_H", "value": 37.0, "type": "number", "description": "Thickness of the raised jack section with feet, from photos.", "min": 10, "max": 80}]}, {"title": "Sleeve size in mm", "icon": "📐", "params": [{"name": "CLEAR", "value": 0.5, "type": "number", "description": "Gap on each side and at the end stop.", "min": 0.2, "max": 1.5}, {"name": "SLEEVE_H", "value": 213.5, "type": "number", "description": "Total height with the end stop, below the mic hinge.", "min": 50, "max": 400}, {"name": "WALL_H", "value": 38.4, "type": "number", "description": "Outer side wall height, from the floor to the lip top, with room for a full 45 degree bevel under the lips.", "min": 20, "max": 100}]}, {"title": "End stop, which the mixer rests on", "icon": "🛑", "params": [{"name": "END_TOP", "value": 27.0, "type": "number", "description": "Height of the end lip, to which the walls slope down at the stop.", "min": 20, "max": 100}, {"name": "END_H", "value": 27.0, "type": "number", "description": "End stop height beside the end lip, the same as END_TOP for an even edge.", "min": 10, "max": 100}, {"name": "END_CORNER_R", "value": 2.0, "type": "number", "description": "Plan radius of the corners where the stop meets the walls, no rounder than the mixer's corners.", "min": 0, "max": 20}, {"name": "END_LIP_W", "value": 200.0, "type": "number", "description": "Length of the end lip, from wall to wall when longer than the stop, zero for none.", "min": 0, "max": 200}, {"name": "END_LIP", "value": 2.5, "type": "number", "description": "Reach of the end lip from the stop, over the lean of the mixer's front. Over MIX_LEAN it covers the panel too.", "min": 1, "max": 12}, {"name": "END_LIP_GAP", "value": 1.2, "type": "number", "description": "Play over the mixer under the end lip, for the error of the scan.", "min": 0.3, "max": 3}, {"name": "END_ROUND", "value": 4.0, "type": "number", "description": "Radius of the outside of the stop, which follows the mixer's round edge, smooth for the hand.", "min": 0, "max": 14}, {"name": "TIP_ROUND", "value": 1.2, "type": "number", "description": "Radius on the tip of the end lip, where the hand touches it.", "min": 0, "max": 3}]}, {"title": "Lips that hold the mixer in, with a fill underneath so the part prints flat", "icon": "🪝", "params": [{"name": "LIP_BULGE", "value": 0.0, "type": "number", "description": "Extra lip reach in the middle of the lip, which tapers to none at the lip ends.", "min": 0, "max": 10}]}, {"title": "Gussets: 45 degree ribs on the outside of each wall, against side knocks", "icon": "🔺", "params": [{"name": "GUSSETS", "value": false, "type": "bool", "description": "Ribs on the outside of the walls, off for smooth walls.", "min": 0, "max": 1}]}, {"title": "Side and end vents", "icon": "🪟", "params": [{"name": "SIDE_VENTS", "value": false, "type": "bool", "description": "Side vents, off because they made the walls weak.", "min": 0, "max": 1}, {"name": "END_VENTS", "value": false, "type": "bool", "description": "Vents in the end stop, off because the stop carries the mixer.", "min": 0, "max": 1}]}, {"title": "Top clip, a separate part", "icon": "📎", "params": [{"name": "CLIP_HEXES", "value": 3, "type": "number", "description": "Number of vents the clip snaps into, side by side, 0 for no clip in the browser version.", "min": 0, "max": 3}, {"name": "CLIP_HEX_FIRST", "value": 2, "type": "number", "description": "First vent from the left in the second row, 2 keeps clear of the USB socket.", "min": 1, "max": 8}, {"name": "CLIP_LIP", "value": 5.0, "type": "number", "description": "Reach of the lip from the arm. The microphone plugs start about 9 mm from the rear face.", "min": 4, "max": 8}, {"name": "CLIP_ARM", "value": 4.0, "type": "number", "description": "Thickness of the arm at the lip.", "min": 3, "max": 8}, {"name": "CLIP_ARM_ROOT", "value": 6.5, "type": "number", "description": "Thickness of the arm at the back plate, where the load is highest.", "min": 4, "max": 12}, {"name": "CLIP_STUD_H", "value": 1.6, "type": "number", "description": "How far the studs go into the vents. Higher holds better and is harder to snap.", "min": 0.8, "max": 1.7}, {"name": "CLIP_STUD_GAP", "value": 0.3, "type": "number", "description": "Gap around each stud in its vent.", "min": 0.1, "max": 0.8}, {"name": "CLIP_GRIP_GAP", "value": 0.15, "type": "number", "description": "Gap to the back plate on each face.", "min": 0.05, "max": 0.5}, {"name": "CLIP_PLAY_X", "value": 1.0, "type": "number", "description": "Gap between the arm and the rear face of the mixer.", "min": 0.6, "max": 5}, {"name": "CLIP_PLAY_Z", "value": 1.2, "type": "number", "description": "Gap between the lip and the jack panel, for the error of the scan.", "min": 0.6, "max": 3}, {"name": "CLIP_MARK", "value": 0.9, "type": "number", "description": "Depth of the three hexes in the back of the arm, 0 for none.", "min": 0, "max": 1.5}]}];
 const PF_TITLE = "Mixer sleeve";
 // Geometry, ported by hand in mixer_sleeve.web.js.
 // Browser port of mixer_sleeve.py on manifold-3d. Each function mirrors the one of the same
@@ -607,8 +629,97 @@ function pfModel(P, pf) {
     return U([body, ...feet]);
   }
 
-  // It prints flat on its back, as built.
-  return { parts: { sleeve: build() }, device: device() };
+  // The removable top clip, a port of top_clip.py.
+  // An outline of [x, z, cut, round] corners: cut is a chamfer, round a fillet, both in mm.
+  function rounded(pts, n = 32) {
+    return pts.flatMap(([x, z, cut = 0, r = 0], i) => {
+      if (!(cut > 0) && !(r > 0)) return [[x, z]];
+      const to = (q) => { const l = Math.hypot(q[0] - x, q[1] - z); return [(q[0] - x) / l, (q[1] - z) / l]; };
+      const a = to(pts[(i + pts.length - 1) % pts.length]), b = to(pts[(i + 1) % pts.length]);
+      if (cut > 0) return [[x + a[0] * cut, z + a[1] * cut], [x + b[0] * cut, z + b[1] * cut]];
+      const half = Math.acos(a[0] * b[0] + a[1] * b[1]) / 2, m = to([x + a[0] + b[0], z + a[1] + b[1]]);
+      const d = r / Math.tan(half), c = [x + (m[0] * r) / Math.sin(half), z + (m[1] * r) / Math.sin(half)];
+      const a0 = Math.atan2(z + a[1] * d - c[1], x + a[0] * d - c[0]);
+      let turn = Math.atan2(z + b[1] * d - c[1], x + b[0] * d - c[0]) - a0;
+      turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+      return Array.from({ length: n + 1 }, (_, k) => [c[0] + r * Math.cos(a0 + (turn * k) / n), c[1] + r * Math.sin(a0 + (turn * k) / n)]);
+    });
+  }
+  // The counter-clockwise outline (x, z) from y0 to y1, with a 45 degree chamfer e along both sides.
+  function chamferedXZ(pts, y0, y1, e) {
+    const n = pts.length;
+    const inner = pts.map((p, i) => {
+      const unit = (u, v) => { const l = Math.hypot(v[0] - u[0], v[1] - u[1]); return [-(v[1] - u[1]) / l, (v[0] - u[0]) / l]; };
+      const a = unit(pts[(i + n - 1) % n], p), b = unit(p, pts[(i + 1) % n]), k = e / (1 + a[0] * b[0] + a[1] * b[1]);
+      return [p[0] + (a[0] + b[0]) * k, p[1] + (a[1] + b[1]) * k];
+    });
+    const rings = e > 0 ? [[inner, y0], [pts, y0 + e], [pts, y1 - e], [inner, y1]] : [[pts, y0], [pts, y1]];
+    const v = rings.flatMap(([ring, y]) => ring.flatMap(([x, z]) => [x, y, z])), t = [], last = (rings.length - 1) * n;
+    for (let k = 0; k < last; k += n) for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      t.push(k + i, k + n + j, k + j, k + i, k + n + i, k + n + j);
+    }
+    for (const [a, b, c] of pf.M.triangulate([rings[0][0]])) t.push(a, b, c, last + a, last + c, last + b);
+    return new Manifold(new pf.M.Mesh({ numProp: 3, vertProperties: new Float32Array(v), triVerts: new Uint32Array(t) }));
+  }
+
+  function build_clip() {
+    const flat = (P.VENT_HEX * Math.sqrt(3)) / 2, pitch = flat + P.VENT_WEB;
+    const rowX = P.VENT_MARGIN + P.VENT_HEX / 2 + (pitch * Math.sqrt(3)) / 2;
+    const rowY = P.WALL + P.FILLET + P.VENT_MARGIN + flat / 2 + pitch / 2;
+    const studs = Array.from({ length: P.CLIP_HEXES }, (_, i) => [rowX, rowY + (P.CLIP_HEX_FIRST + i) * pitch]);
+    const y0 = studs[0][1] - flat / 2 - P.CLIP_SIDE, y1 = studs[studs.length - 1][1] + flat / 2 + P.CLIP_SIDE;
+    const xIn = P.LEN - P.CLEAR - P.MIX_D - P.CLIP_PLAY_X, xOut = xIn - P.CLIP_ARM, xRoot = xIn - P.CLIP_ARM_ROOT;
+    const zLip = P.BASE + P.MIX_REAR_H + P.CLIP_PLAY_Z, zTop = zLip + P.CLIP_LIP_T, zBack = -P.CLIP_GRIP_GAP;
+    const zJaw = P.BASE + P.CLIP_GRIP_GAP, zJawTop = zJaw + P.CLIP_JAW, xTip = rowX + P.VENT_HEX / 2 + 1.5;
+    const tongue = rowX - P.VENT_HEX / 2 + 0.5, zb = zBack - P.CLIP_SPRING, zr = zBack - P.CLIP_SPRING_ROOT, xLip = xIn + P.CLIP_LIP;
+
+    const m = P.VENT_MARGIN, vents = hex_grid(m, P.LEN - m, P.WALL + P.FILLET + m, P.OUT_D - P.WALL - P.FILLET - m,
+      hole_points().map(([x, y]) => [x, y, P.PAD_R]));
+    pf.check(studs.every(([x, y]) => vents.some(([a, b]) => Math.hypot(a - x, b - y) < 0.01)),
+      "the top clip finds no vents there: change CLIP_HEX_FIRST, or set CLIP_HEXES to 0 for no clip");
+    pf.check(P.CLIP_JAW + P.CLIP_GRIP_GAP <= P.FOOT_H - 0.5, "the front tongue of the top clip does not fit under the mixer: raise FOOT_H, lower CLIP_GRIP_GAP, or set CLIP_HEXES to 0 for no clip");
+    pf.check(xIn < -1, "the mixer ends inside the sleeve, so the top clip cannot reach round it: lower SLEEVE_H, raise MIX_D, or set CLIP_HEXES to 0 for no clip");
+    // The springy tongue is a tapered beam, held at the edge of the plate and pushed back at the studs.
+    let give = 0, most = 0;
+    for (let i = 0; i < 400; i++) {
+      const h = P.CLIP_SPRING_ROOT + ((P.CLIP_SPRING - P.CLIP_SPRING_ROOT) * (i + 0.5)) / 400, a = tongue * (1 - (i + 0.5) / 400);
+      give += (((12 * a * a) / h ** 3) * tongue) / 400;
+      most = Math.max(most, (6 * a) / h ** 2);
+    }
+    const strain = (most * (P.CLIP_STUD_H + P.CLIP_GRIP_GAP)) / give;
+    pf.check(strain < 0.015, `the springy tongue of the top clip would bend ${(100 * strain).toFixed(1)}%, over 1.5%: lower CLIP_STUD_H, or set CLIP_HEXES to 0 for no clip`);
+
+    const outline = rounded([[xRoot, zr, 0, P.CLIP_BACK_R], [0, zr], [tongue, zb], [xTip, zb], [xTip, zBack, 0.5], [-0.3, zBack], [-0.3, zJaw],
+      [P.CLIP_JAW_L, zJaw, 0.5], [P.CLIP_JAW_L, zJawTop, 0.5], [xIn, zJawTop, 0, 2], [xIn, zLip, 0, 2],
+      [xLip, zLip, 0, P.CLIP_ROUND], [xLip, zTop - 0.8, 0, P.CLIP_ROUND], [xOut, zTop, 0, P.CLIP_TOP_R]]);
+    let part = chamferedXZ(outline, y0, y1, P.CLIP_EDGE);
+
+    const cuts = [], c = P.CLIP_TIP_CORNER;
+    for (const [y, s] of [[y0, 1], [y1, -1]])
+      for (const [x, z0, z1] of [[xTip, zr - 1, zBack + 0.1], [P.CLIP_JAW_L, zJaw - 0.1, zJawTop + 0.1], [xLip, zLip - 0.1, zTop + 1]])
+        cuts.push(Manifold.extrude(pf.poly([[x - c - 1, y - s], [x + 1, y - s], [x + 1, y + s * (c + 1)]]), z1 - z0).translate(0, 0, z0));
+    if (P.CLIP_MARK > 0) {
+      // Three hexes in the back of the arm, square to its lean.
+      const lean = Math.atan2(P.CLIP_ARM_ROOT - P.CLIP_ARM, zTop - zr), co = Math.cos(lean), si = Math.sin(lean);
+      const z = (zr + P.CLIP_BACK_R + zTop - P.CLIP_TOP_R) / 2, x = xRoot + (z - zr) * Math.tan(lean);
+      for (const [, y] of studs)
+        cuts.push(Manifold.extrude(CrossSection.circle(flat / 2, 6), P.CLIP_MARK + 2).translate(0, 0, -P.CLIP_MARK)
+          .transform([0, 1, 0, 0, -si, 0, -co, 0, -co, 0, si, 0, x, y, z, 1]));
+    }
+    part = part.subtract(U(cuts));
+
+    // Each stud is a hex with 45 degree sides, on a root that goes into the tongue. One hull makes both, so they join.
+    const r = P.VENT_HEX / 2 - (P.CLIP_STUD_GAP * 2) / Math.sqrt(3), rt = r - (P.CLIP_STUD_H * 2) / Math.sqrt(3);
+    const hex = Array.from({ length: 6 }, (_, i) => [r * Math.cos((i * Math.PI) / 3), r * Math.sin((i * Math.PI) / 3)]);
+    return U([part, ...studs.map(([x, y]) => Manifold.hull([[-0.5, 1], [0, 1], [P.CLIP_STUD_H, rt / r]].flatMap(([z, k]) =>
+      hex.map(([u, v]) => [x + u * k, y + v * k, zBack + z]))))]);
+  }
+
+  // The sleeve prints flat on its back, as built, and the clip on its side.
+  const parts = { sleeve: build() };
+  if (P.CLIP_HEXES > 0) parts.top_clip = build_clip();
+  return { parts, device: device(), printFlip: { top_clip: [90, 0, 0] } };
 }
 
 export { pfKit, pfParams, pfModel, PF_SETTINGS, PF_TITLE };

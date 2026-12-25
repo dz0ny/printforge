@@ -303,6 +303,95 @@ function pfModel(P, pf) {
     return U([body, ...feet]);
   }
 
-  // It prints flat on its back, as built.
-  return { parts: { sleeve: build() }, device: device() };
+  // The removable top clip, a port of top_clip.py.
+  // An outline of [x, z, cut, round] corners: cut is a chamfer, round a fillet, both in mm.
+  function rounded(pts, n = 32) {
+    return pts.flatMap(([x, z, cut = 0, r = 0], i) => {
+      if (!(cut > 0) && !(r > 0)) return [[x, z]];
+      const to = (q) => { const l = Math.hypot(q[0] - x, q[1] - z); return [(q[0] - x) / l, (q[1] - z) / l]; };
+      const a = to(pts[(i + pts.length - 1) % pts.length]), b = to(pts[(i + 1) % pts.length]);
+      if (cut > 0) return [[x + a[0] * cut, z + a[1] * cut], [x + b[0] * cut, z + b[1] * cut]];
+      const half = Math.acos(a[0] * b[0] + a[1] * b[1]) / 2, m = to([x + a[0] + b[0], z + a[1] + b[1]]);
+      const d = r / Math.tan(half), c = [x + (m[0] * r) / Math.sin(half), z + (m[1] * r) / Math.sin(half)];
+      const a0 = Math.atan2(z + a[1] * d - c[1], x + a[0] * d - c[0]);
+      let turn = Math.atan2(z + b[1] * d - c[1], x + b[0] * d - c[0]) - a0;
+      turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
+      return Array.from({ length: n + 1 }, (_, k) => [c[0] + r * Math.cos(a0 + (turn * k) / n), c[1] + r * Math.sin(a0 + (turn * k) / n)]);
+    });
+  }
+  // The counter-clockwise outline (x, z) from y0 to y1, with a 45 degree chamfer e along both sides.
+  function chamferedXZ(pts, y0, y1, e) {
+    const n = pts.length;
+    const inner = pts.map((p, i) => {
+      const unit = (u, v) => { const l = Math.hypot(v[0] - u[0], v[1] - u[1]); return [-(v[1] - u[1]) / l, (v[0] - u[0]) / l]; };
+      const a = unit(pts[(i + n - 1) % n], p), b = unit(p, pts[(i + 1) % n]), k = e / (1 + a[0] * b[0] + a[1] * b[1]);
+      return [p[0] + (a[0] + b[0]) * k, p[1] + (a[1] + b[1]) * k];
+    });
+    const rings = e > 0 ? [[inner, y0], [pts, y0 + e], [pts, y1 - e], [inner, y1]] : [[pts, y0], [pts, y1]];
+    const v = rings.flatMap(([ring, y]) => ring.flatMap(([x, z]) => [x, y, z])), t = [], last = (rings.length - 1) * n;
+    for (let k = 0; k < last; k += n) for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      t.push(k + i, k + n + j, k + j, k + i, k + n + i, k + n + j);
+    }
+    for (const [a, b, c] of pf.M.triangulate([rings[0][0]])) t.push(a, b, c, last + a, last + c, last + b);
+    return new Manifold(new pf.M.Mesh({ numProp: 3, vertProperties: new Float32Array(v), triVerts: new Uint32Array(t) }));
+  }
+
+  function build_clip() {
+    const flat = (P.VENT_HEX * Math.sqrt(3)) / 2, pitch = flat + P.VENT_WEB;
+    const rowX = P.VENT_MARGIN + P.VENT_HEX / 2 + (pitch * Math.sqrt(3)) / 2;
+    const rowY = P.WALL + P.FILLET + P.VENT_MARGIN + flat / 2 + pitch / 2;
+    const studs = Array.from({ length: P.CLIP_HEXES }, (_, i) => [rowX, rowY + (P.CLIP_HEX_FIRST + i) * pitch]);
+    const y0 = studs[0][1] - flat / 2 - P.CLIP_SIDE, y1 = studs[studs.length - 1][1] + flat / 2 + P.CLIP_SIDE;
+    const xIn = P.LEN - P.CLEAR - P.MIX_D - P.CLIP_PLAY_X, xOut = xIn - P.CLIP_ARM, xRoot = xIn - P.CLIP_ARM_ROOT;
+    const zLip = P.BASE + P.MIX_REAR_H + P.CLIP_PLAY_Z, zTop = zLip + P.CLIP_LIP_T, zBack = -P.CLIP_GRIP_GAP;
+    const zJaw = P.BASE + P.CLIP_GRIP_GAP, zJawTop = zJaw + P.CLIP_JAW, xTip = rowX + P.VENT_HEX / 2 + 1.5;
+    const tongue = rowX - P.VENT_HEX / 2 + 0.5, zb = zBack - P.CLIP_SPRING, zr = zBack - P.CLIP_SPRING_ROOT, xLip = xIn + P.CLIP_LIP;
+
+    const m = P.VENT_MARGIN, vents = hex_grid(m, P.LEN - m, P.WALL + P.FILLET + m, P.OUT_D - P.WALL - P.FILLET - m,
+      hole_points().map(([x, y]) => [x, y, P.PAD_R]));
+    pf.check(studs.every(([x, y]) => vents.some(([a, b]) => Math.hypot(a - x, b - y) < 0.01)),
+      "the top clip finds no vents there: change CLIP_HEX_FIRST, or set CLIP_HEXES to 0 for no clip");
+    pf.check(P.CLIP_JAW + P.CLIP_GRIP_GAP <= P.FOOT_H - 0.5, "the front tongue of the top clip does not fit under the mixer: raise FOOT_H, lower CLIP_GRIP_GAP, or set CLIP_HEXES to 0 for no clip");
+    pf.check(xIn < -1, "the mixer ends inside the sleeve, so the top clip cannot reach round it: lower SLEEVE_H, raise MIX_D, or set CLIP_HEXES to 0 for no clip");
+    // The springy tongue is a tapered beam, held at the edge of the plate and pushed back at the studs.
+    let give = 0, most = 0;
+    for (let i = 0; i < 400; i++) {
+      const h = P.CLIP_SPRING_ROOT + ((P.CLIP_SPRING - P.CLIP_SPRING_ROOT) * (i + 0.5)) / 400, a = tongue * (1 - (i + 0.5) / 400);
+      give += (((12 * a * a) / h ** 3) * tongue) / 400;
+      most = Math.max(most, (6 * a) / h ** 2);
+    }
+    const strain = (most * (P.CLIP_STUD_H + P.CLIP_GRIP_GAP)) / give;
+    pf.check(strain < 0.015, `the springy tongue of the top clip would bend ${(100 * strain).toFixed(1)}%, over 1.5%: lower CLIP_STUD_H, or set CLIP_HEXES to 0 for no clip`);
+
+    const outline = rounded([[xRoot, zr, 0, P.CLIP_BACK_R], [0, zr], [tongue, zb], [xTip, zb], [xTip, zBack, 0.5], [-0.3, zBack], [-0.3, zJaw],
+      [P.CLIP_JAW_L, zJaw, 0.5], [P.CLIP_JAW_L, zJawTop, 0.5], [xIn, zJawTop, 0, 2], [xIn, zLip, 0, 2],
+      [xLip, zLip, 0, P.CLIP_ROUND], [xLip, zTop - 0.8, 0, P.CLIP_ROUND], [xOut, zTop, 0, P.CLIP_TOP_R]]);
+    let part = chamferedXZ(outline, y0, y1, P.CLIP_EDGE);
+
+    const cuts = [], c = P.CLIP_TIP_CORNER;
+    for (const [y, s] of [[y0, 1], [y1, -1]])
+      for (const [x, z0, z1] of [[xTip, zr - 1, zBack + 0.1], [P.CLIP_JAW_L, zJaw - 0.1, zJawTop + 0.1], [xLip, zLip - 0.1, zTop + 1]])
+        cuts.push(Manifold.extrude(pf.poly([[x - c - 1, y - s], [x + 1, y - s], [x + 1, y + s * (c + 1)]]), z1 - z0).translate(0, 0, z0));
+    if (P.CLIP_MARK > 0) {
+      // Three hexes in the back of the arm, square to its lean.
+      const lean = Math.atan2(P.CLIP_ARM_ROOT - P.CLIP_ARM, zTop - zr), co = Math.cos(lean), si = Math.sin(lean);
+      const z = (zr + P.CLIP_BACK_R + zTop - P.CLIP_TOP_R) / 2, x = xRoot + (z - zr) * Math.tan(lean);
+      for (const [, y] of studs)
+        cuts.push(Manifold.extrude(CrossSection.circle(flat / 2, 6), P.CLIP_MARK + 2).translate(0, 0, -P.CLIP_MARK)
+          .transform([0, 1, 0, 0, -si, 0, -co, 0, -co, 0, si, 0, x, y, z, 1]));
+    }
+    part = part.subtract(U(cuts));
+
+    // Each stud is a hex with 45 degree sides, on a root that goes into the tongue. One hull makes both, so they join.
+    const r = P.VENT_HEX / 2 - (P.CLIP_STUD_GAP * 2) / Math.sqrt(3), rt = r - (P.CLIP_STUD_H * 2) / Math.sqrt(3);
+    const hex = Array.from({ length: 6 }, (_, i) => [r * Math.cos((i * Math.PI) / 3), r * Math.sin((i * Math.PI) / 3)]);
+    return U([part, ...studs.map(([x, y]) => Manifold.hull([[-0.5, 1], [0, 1], [P.CLIP_STUD_H, rt / r]].flatMap(([z, k]) =>
+      hex.map(([u, v]) => [x + u * k, y + v * k, zBack + z]))))]);
+  }
+
+  // The sleeve prints flat on its back, as built, and the clip on its side.
+  const parts = { sleeve: build() };
+  if (P.CLIP_HEXES > 0) parts.top_clip = build_clip();
+  return { parts, device: device(), printFlip: { top_clip: [90, 0, 0] } };
 }

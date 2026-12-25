@@ -5,7 +5,7 @@ screws to an existing mount on the wall, and the mixer slides in from the open
 top, front edge first, until it rests on the end stop. The knobs stay
 reachable through the open front, and the rear jacks stay free at the top.
 
-**[Try it in your browser](https://dz0ny.github.io/printforge/mixer-sleeve/)**: change the mixer size, the walls, the lips and the vents, and download the STL from the Parts tab. Nothing to install.
+**[Try it in your browser](https://dz0ny.github.io/printforge/mixer-sleeve/)**: change the mixer size, the walls, the lips, the vents and the top clip, and download the STLs from the Parts tab. Nothing to install.
 
 <p align="center">
   <img src="./views/sheet.png" alt="Labeled views of the mixer sleeve" width="900" />
@@ -82,7 +82,7 @@ Use these names when you ask for a change.
 
 | Setting | Value | Meaning |
 |---|---|---|
-| `MIX_W × MIX_D × MIX_H` | 190 × 215 × 26 mm | Widest point, depth and thickness as the sleeve uses them |
+| `MIX_W × MIX_D × MIX_H` | 190 × 220.7 × 26 mm | Widest point, depth and thickness as the sleeve uses them |
 | `MIX_W_BOTTOM`, `MIX_W_TOP`, `MIX_W_AT` | 188, 189, 110 mm | The body is barrel shaped: width at the bottom edge, at the sleeve's open end, and where the widest point sits. Measure these three |
 | `FOOT_H`, `EDGE_R` | 4, 3 mm | The mixer's feet and bottom edge radius, on the ghost, so the checker knows the floor fillet clears the body |
 | `CLEAR` | 0.5 mm | Gap on each side and at the end stop |
@@ -104,7 +104,7 @@ Use these names when you ask for a change.
 | `MIX_NOSE_H`, `MIX_LEAN` | 14.5 mm, 4.4 mm | Height where the mixer's front starts to lean back, and how far it leans up to the panel. From the scan |
 | `MIX_KNOB_D` | 18 mm | Distance from the front to the first knobs, from the scan |
 | `MIX_CORNER_R` | 3 mm | Radius of the mixer's front corners from above. Estimated from photos, about ±2 mm |
-| `MIX_REAR_D`, `MIX_REAR_H` | 79 mm, 37 mm | Length and thickness of the raised jack section, estimated from photos. The fit check uses them |
+| `MIX_REAR_D`, `MIX_REAR_H` | 84.7 mm, 37 mm | Length and thickness of the raised jack section, the length from the scan. The fit check uses them |
 | `END_CORNER_R` | 2 mm | Plan radius of the corners where the stop meets the walls. Rounder than the mixer's corners and the mixer cannot seat |
 | `END_TRI` | 20 mm | Width of the S curves at the corners; 0 gives a 45° slope from the walls down to the stop |
 | `LIP_STOP_GAP` | 20 mm | The lips stop this far before the end stop, clear of the corner rounding |
@@ -129,10 +129,11 @@ vents. Pull the clip up to take it off.
 
 - It is 38 mm wide, three vents, and sits left of the USB socket, behind the MIC 2 and FX SEND jacks.
 - It needs 3.7 mm free behind the back plate, down to 32 mm from the top edge.
-- The mixer's depth, `MIX_LEN` 220.7 mm, comes from the scan. Measure it: if it differs, change it and rebuild.
-- The arm is 4 mm thick at the lip (`ARM`) and 6.5 mm at the back plate (`ARM_ROOT`), where the load is highest.
-- `MARK` cuts three hexes into the back of the arm for looks; 0 leaves it plain.
-- `STUD_H` sets how hard it snaps, `LIP` how far it reaches over the jack panel, and `HEX_FIRST` which vents it uses.
+- Its settings are the `CLIP_` values in `mixer_sleeve.py`.
+- The mixer's depth, `MIX_D` 220.7 mm, comes from the scan. Measure it: if it differs, change it and rebuild.
+- The arm is 4 mm thick at the lip (`CLIP_ARM`) and 6.5 mm at the back plate (`CLIP_ARM_ROOT`), where the load is highest.
+- `CLIP_MARK` cuts three hexes into the back of the arm for looks; 0 leaves it plain.
+- `CLIP_STUD_H` sets how hard it snaps, `CLIP_LIP` how far it reaches over the jack panel, and `CLIP_HEX_FIRST` which vents it uses.
 - `top_clip.3mf` lies on its side, so the layers run along the arm. No supports, about 25 min and 16 g.
 
 ```bash
@@ -160,5 +161,6 @@ for a part that holds weight on a wall for years, switch the filament to PETG or
 settings and the derived sizes are translated from `mixer_sleeve.py` by the skill's
 `web/export_web.py`. The part matches smlibpy closely: 168.92 against 168.99 cm³, with small thin skins
 on either side where the two round off curves differently. It has the curved stop and end lip, the 45° bevel under
-the side lips, the slope of the walls and the 1 mm rounds. The .py stays the source of the STEP, the views and
+the side lips, the slope of the walls and the 1 mm rounds. The top clip is there as a second part, and matches `top_clip.py` within 7 mm³; `CLIP_HEXES` 0 leaves it out.
+The local configurator (`--serve`) shows only the sleeve, so the clip settings change nothing there. The .py stays the source of the STEP, the views and
 the printed STL.

@@ -19,7 +19,7 @@ MIX_W_TOP = 189.0     # Width where the open end of the sleeve crosses the body,
 MIX_W_AT = 110.0      # Distance from the bottom edge to the widest point. [0:250].
 
 # 📏 Mixer body depth and height in mm.
-MIX_D = 215.0   # Depth, front to back, along the slide axis. [100:400].
+MIX_D = 220.7   # Depth, front to back, along the slide axis, from the scan. [100:400].
 MIX_H = 26.0    # Body thickness with feet, without knobs. [10:80].
 FOOT_H = 3.0    # Height of the rubber feet, which lift the edges of the body. [0:10].
 EDGE_R = 3.0    # Radius of the bottom edges of the body, which the floor fillet must clear. [0:10].
@@ -27,7 +27,7 @@ MIX_NOSE_H = 14.5   # Height of the front edge where it starts to lean back, fro
 MIX_LEAN = 4.4      # How far the front edge leans back from there up to the panel, from the scan. [0:15].
 MIX_KNOB_D = 18.0   # Distance from the front to the first knobs, from the scan. [5:60].
 MIX_CORNER_R = 3.0  # Radius of the front corners seen from above, from photos. [0:20].
-MIX_REAR_D = 79.0   # Length of the raised jack section at the rear with its slope, from photos. [0:150].
+MIX_REAR_D = 84.7   # Length of the raised jack section at the rear with its slope, from the scan. [0:150].
 MIX_REAR_H = 37.0   # Thickness of the raised jack section with feet, from photos. [10:80].
 
 # 🖨️ Printer. The part prints flat on its back, so X and Y use lines and Z uses layers.
@@ -90,6 +90,30 @@ SIDE_VENTS = False  # Side vents, off because they made the walls weak. [0:1].
 SIDE_HEX = 9.0      # Side vent hex size.
 SIDE_MARGIN = 2.0   # Border on the short side of the side and end vents.
 END_VENTS = False   # Vents in the end stop, off because the stop carries the mixer. [0:1].
+
+# 📎 Top clip, a separate part. top_clip.py builds it. It snaps into the back vents and holds the top of the mixer.
+CLIP_HEXES = 3        # Number of vents the clip snaps into, side by side, 0 for no clip in the browser version. [0:3].
+CLIP_HEX_FIRST = 2    # First vent from the left in the second row, 2 keeps clear of the USB socket. [1:8].
+CLIP_SIDE = 1.35      # Clip width outside the first and the last hex.
+CLIP_LIP = 5.0        # Reach of the lip from the arm. The microphone plugs start about 9 mm from the rear face. [4:8].
+CLIP_LIP_T = 4.6      # Thickness of the lip.
+CLIP_ARM = 4.0        # Thickness of the arm at the lip. [3:8].
+CLIP_ARM_ROOT = 6.5   # Thickness of the arm at the back plate, where the load is highest. [4:12].
+CLIP_STUD_H = 1.6     # How far the studs go into the vents. Higher holds better and is harder to snap. [0.8:1.7].
+CLIP_STUD_GAP = 0.3   # Gap around each stud in its vent. [0.1:0.8].
+CLIP_SPRING = 4 * LINE  # Thickness of the springy tongue at the studs, 4 lines.
+CLIP_SPRING_ROOT = 2.5  # Its thickness at the edge of the plate, where it bends the most.
+CLIP_JAW = 2.0        # Thickness of the tongue in front of the plate, in the gap that the mixer's feet leave.
+CLIP_JAW_L = 16.0     # Length of the tongue in front of the plate.
+CLIP_GRIP_GAP = 0.15  # Gap to the back plate on each face. [0.05:0.5].
+CLIP_PLAY_X = 1.0     # Gap between the arm and the rear face of the mixer. [0.6:5].
+CLIP_PLAY_Z = 1.2     # Gap between the lip and the jack panel, for the error of the scan. [0.6:3].
+CLIP_BACK_R = 9.0     # Radius of the large curve from the springy tongue up into the arm.
+CLIP_TOP_R = 6.0      # Radius of the curve from the arm over into the lip.
+CLIP_ROUND = 1.7      # Radius of the tip of the lip.
+CLIP_TIP_CORNER = 3.0  # 45 degree cut at the corners of the lip and of both tongues, like the sides of a hex.
+CLIP_EDGE = 0.6       # Chamfer along both sides.
+CLIP_MARK = 0.9       # Depth of the three hexes in the back of the arm, 0 for none. [0:1.5].
 
 IN_D = MIX_W + 2 * CLEAR  # The sleeve fits the widest point, and the cavity follows the body.
 BOW = (MIX_W - min(MIX_W_BOTTOM, MIX_W_TOP)) / 2  # Inward bow of each cavity wall.
