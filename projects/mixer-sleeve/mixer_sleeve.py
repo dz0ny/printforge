@@ -23,7 +23,9 @@ MIX_D = 215.0   # Depth, front to back, along the slide axis. [100:400].
 MIX_H = 26.0    # Body thickness with feet, without knobs. [10:80].
 FOOT_H = 3.0    # Height of the rubber feet, which lift the edges of the body. [0:10].
 EDGE_R = 3.0    # Radius of the bottom edges of the body, which the floor fillet must clear. [0:10].
-MIX_FRONT_R = 6.0   # Radius of the top front edge of the body, which the end lip hooks over, from photos. [0:20].
+MIX_NOSE_H = 14.5   # Height of the front edge where it starts to lean back, from the scan. [5:25].
+MIX_LEAN = 4.4      # How far the front edge leans back from there up to the panel, from the scan. [0:15].
+MIX_KNOB_D = 18.0   # Distance from the front to the first knobs, from the scan. [5:60].
 MIX_CORNER_R = 3.0  # Radius of the front corners seen from above, from photos. [0:20].
 MIX_REAR_D = 79.0   # Length of the raised jack section at the rear with its slope, from photos. [0:150].
 MIX_REAR_H = 37.0   # Thickness of the raised jack section with feet, from photos. [10:80].
@@ -47,12 +49,13 @@ ROUND = 1.0       # Radius on the outer edges and lip tips.
 
 # 🛑 End stop, which the mixer rests on.
 END = 6 * LINE    # End stop thickness of 6 lines: 3 wall loops on each side, no infill.
-END_TOP = 34.0    # Height of the end lip, to which the walls slope down at the stop. [20:100].
-END_H = 34.0      # End stop height beside the end lip, the same as END_TOP for an even edge. [10:100].
+END_TOP = 36.0    # Height of the end lip, to which the walls slope down at the stop. [20:100].
+END_H = 36.0      # End stop height beside the end lip, the same as END_TOP for an even edge. [10:100].
 END_CORNER_R = 2.0  # Plan radius of the corners where the stop meets the walls, no rounder than the mixer's corners. [0:20].
 END_LIP_W = 200.0  # Length of the end lip, from wall to wall when longer than the stop, zero for none. [0:200].
-END_LIP = 4.0     # Reach of the end lip over the mixer's front edge, which keeps it from sliding off the stop. [1:8].
-END_ROUND = 10.5  # Radius of the outside of the stop, which follows the mixer's round edge, smooth for the hand. [0:12].
+END_LIP = 7.0     # Reach of the end lip from the stop, past the lean of the mixer's front and over its panel. [1:12].
+END_LIP_GAP = 1.8  # Play over the mixer under the end lip, for the error of the scan. [0.3:3].
+END_ROUND = 12.0  # Radius of the outside of the stop, which follows the mixer's round edge, smooth for the hand. [0:14].
 TIP_ROUND = 1.5   # Radius on the tip of the end lip, where the hand touches it. [0:3].
 END_TRI = 20.0    # Width of the smooth S curves that tie the stop to the walls, zero for a plain slope.
 
@@ -98,6 +101,8 @@ IN_H = OUT_H - BASE - LIP_T  # Cavity height under the lips.
 LEN = SLEEVE_H - END
 TOTAL_LEN = LEN + END
 LIP_END = LEN - max(LIP_STOP_GAP, OUT_H - END_H + 3.0)  # Where the lips stop, before the end stop and any slope.
+LIP_Z = BASE + MIX_H + END_LIP_GAP  # Height where the end lip turns from the lean to 45 degrees over the panel.
+LIP_TIP_Z = LIP_Z + END_LIP - MIX_LEAN  # Height of the underside of the end lip at its tip.
 FILL = max(0.0, min(LIP, IN_H - MIX_H - CLEAR_TOP))  # Fill depth under the lips: the room above the mixer, up to LIP.
 
 
@@ -195,7 +200,11 @@ def check_design():
     assert END_CORNER_R <= MIX_CORNER_R + CLEAR, "the stop's corners are rounder than the mixer's, so it cannot seat"
     assert LIP_FREE >= LEN - CLEAR - MIX_D + MIX_REAR_D, "the side lips would hit the raised jack section"
     if END_LIP_W > 0:
-        assert END_LIP <= MIX_FRONT_R + CLEAR, "END_LIP reaches past the round front edge of the mixer"
+        assert END_LIP > MIX_LEAN, "END_LIP does not reach the mixer's panel: raise it over MIX_LEAN"
+        assert MIX_LEAN <= MIX_H - MIX_NOSE_H, "the end lip would lean more than 45 degrees and need supports"
+        assert END_TOP - LIP_TIP_Z >= 8 * LAYER, (
+            f"the tip of the end lip is too thin: raise END_TOP to at least {LIP_TIP_Z + 8 * LAYER:.1f} or lower END_LIP")
+        assert END_LIP <= MIX_KNOB_D - 8, "END_LIP leaves less than 8 mm to the first knobs"
         assert END_TRI <= 0 or END_H >= END_TOP or END_LIP_W / 2 + 2 * END_TRI + BOW + END_CORNER_R < IN_D / 2, (
             "the end lip and the S curves do not fit side by side: lower END_LIP_W or END_TRI")
     assert END_TOP <= OUT_H, "END_TOP must not be over WALL_H"
@@ -391,15 +400,16 @@ def build():
     part = part.fillet(floor, FILLET)
     if END_LIP_W > 0:
         # The end lip goes on after the floor fillet, which it would block.
-        # It hooks END_LIP over the mixer's front edge, so the mixer cannot slide forward off the stop.
-        # Its inner face is that round edge, MIX_FRONT_R, grown by CLEAR, so it prints as a curved overhang.
+        # It hooks over the mixer's panel, so the mixer cannot come forward off the stop.
+        # Its inner face follows the lean of the mixer's front, END_LIP_GAP above it.
+        # Over the panel it goes on up at 45 degrees, so it prints without supports.
         # A lip longer than the stop runs into both walls.
         ym0 = max(WALL / 2, OUT_D / 2 - END_LIP_W / 2)
         ym1 = OUT_D - ym0
-        rr = MIX_FRONT_R + CLEAR
-        cx, cz = LEN - rr, BASE + MIX_H - MIX_FRONT_R
-        hook = box(LEN - END_LIP, ym0, cz, LEN + 0.5, ym1, END_TOP)
-        hook -= Circle(rr).translate(cx, cz, 0).on(Plane.XZ).extrude(-(OUT_D + 2)).translate(0, -1, 0)
+        zs = BASE + MIX_NOSE_H + END_LIP_GAP
+        prof = [(LEN + 0.5, zs), (LEN + 0.5, END_TOP), (LEN - END_LIP, END_TOP), (LEN - END_LIP, LIP_TIP_Z),
+                (LEN - MIX_LEAN, LIP_Z), (LEN, zs)]
+        hook = Polygon(prof).on(Plane.XZ).extrude(-(ym1 - ym0)).translate(0, ym0, 0)
         if END_TRI <= 0 and END_H < END_TOP:
             hook += box(LEN, ym0, END_H - 1, TOTAL_LEN, ym1, END_TOP)  # The slope cut the stop down here.
         part += hook
@@ -411,7 +421,7 @@ def build():
         part -= corner
     if END_LIP_W > 0 and TIP_ROUND > 0:
         tip = [e for e in part.edges() if e.geom_type == "line"
-               and all(on(q, x=LEN - END_LIP) and q.z > BASE + MIX_H + CLEAR for q in (e.point_at(0), e.point_at(1)))
+               and all(on(q, x=LEN - END_LIP) and q.z > LIP_TIP_Z + 0.5 for q in (e.point_at(0), e.point_at(1)))
                and abs(e.point_at(0).y - e.point_at(1).y) > 1]
         try:
             part = part.fillet(tip, TIP_ROUND)
@@ -448,12 +458,11 @@ def device():
             body = body.fillet([e for e in body.edges() if abs(e.center().z - z0) < 0.01], EDGE_R)
         except Exception:
             pass  # A fillet along the splines can fail, and the ghost then has square bottom edges.
-    if MIX_FRONT_R > 0:
-        # Round the top front edge, which sits under the end lip.
-        r, zt = MIX_FRONT_R, z0 + MIX_H - FOOT_H
-        corner = box(x1 - r, -1, zt - r, x1 + 1, OUT_D + 1, zt + 1)
-        corner -= Circle(r).translate(x1 - r, zt - r, 0).on(Plane.XZ).extrude(-(OUT_D + 4)).translate(0, -2, 0)
-        body -= corner
+    if MIX_LEAN > 0:
+        # The front leans back up to the panel, which sits under the end lip.
+        zn, zt = BASE + MIX_NOSE_H, BASE + MIX_H
+        lean = [(x1, zn), (x1 + 1, zn), (x1 + 1, zt + 1), (x1 - MIX_LEAN, zt + 1), (x1 - MIX_LEAN, zt)]
+        body -= Polygon(lean).on(Plane.XZ).extrude(-(OUT_D + 4)).translate(0, -2, 0)
     if MIX_REAR_D > 0 and MIX_REAR_H > MIX_H:
         # The raised jack section at the rear, with a 45 degree slope down to the knobs.
         zt, h = z0 + MIX_H - FOOT_H, MIX_REAR_H - MIX_H
@@ -499,7 +508,7 @@ def features():
         "Floor": ((TOTAL_LEN * 0.3, OUT_D / 2, BASE + 0.5), (0, 0, 1),
                   ["BASE", "CLEAR", "MIX_W", "MIX_H"]),
         "Mixer": ((LEN - MIX_D / 2, OUT_D / 2, BASE + MIX_H + 0.5), (0, 0, 1),
-                  ["MIX_W", "MIX_W_BOTTOM", "MIX_W_TOP", "MIX_W_AT", "MIX_D", "MIX_H", "MIX_FRONT_R", "MIX_CORNER_R",
+                  ["MIX_W", "MIX_W_BOTTOM", "MIX_W_TOP", "MIX_W_AT", "MIX_D", "MIX_H", "MIX_NOSE_H", "MIX_LEAN", "MIX_KNOB_D", "MIX_CORNER_R",
                    "MIX_REAR_D", "MIX_REAR_H", "FOOT_H", "EDGE_R", "CLEAR", "CLEAR_TOP"]),
     }
     if END_H >= END_TOP:
@@ -508,7 +517,7 @@ def features():
         del f["Corner triangle" if END_TRI <= 0 else "Bottom slope"]
     if END_LIP_W > 0:
         f["End lip"] = ((LEN - END_LIP / 2, OUT_D / 2, END_TOP + 0.5), (0, 0, 1),
-                        ["END_LIP_W", "END_LIP", "TIP_ROUND", "MIX_FRONT_R", "END_TOP"])
+                        ["END_LIP_W", "END_LIP", "END_LIP_GAP", "TIP_ROUND", "MIX_NOSE_H", "MIX_LEAN", "END_TOP"])
     if GUSSETS:
         f["Gusset"] = ((GUSSET_FIRST, -GUSSET / 2 - 0.3, GUSSET / 2 - 0.3), (0, -0.7, 0.7),
                        ["GUSSETS", "GUSSET", "GUSSET_T", "GUSSET_PITCH", "GUSSET_FIRST"])
