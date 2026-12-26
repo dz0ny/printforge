@@ -123,24 +123,26 @@ It is not printed yet.
 </p>
 
 Slide the mixer in first. Then push the clip down over the top edge of the back plate: the short tongue goes between
-the plate and the mixer, and the springy tongue goes behind the plate, where its three studs snap into the second row of
-vents. Pull the clip up to take it off.
+the plate and the mixer, and the springy tongue goes behind the plate, where its seven studs snap into the second and third
+rows of vents. Pull the clip up to take it off.
 
-- It is 38 mm wide, three vents, and sits left of the USB socket, behind the MIC 2 and FX SEND jacks.
-- It needs 3.7 mm free behind the back plate, down to 32 mm from the top edge.
+- It is 51 mm wide, four vents, centred on the MIC 2 jack and left of the USB socket.
+- `CLIP_ROWS` 2 gives the springy tongue its second row of studs; 1 makes it shorter.
+- It needs 3.7 mm free behind the back plate, down to 43 mm from the top edge.
 - Its settings are the `CLIP_` values in `mixer_sleeve.py`.
 - The first print was too short: its lip landed on the rear face of the mixer. In the photo the rear stood about 1.8 mm further out than
   the scan says, and the mixer lifts a little in the sleeve. The arm now has 3 mm of play at the rear (`CLIP_PLAY_X`) and the lip sits 4 mm over
-  the jack panel (`CLIP_PLAY_Z`). This longer clip is not printed yet.
+  the jack panel (`CLIP_PLAY_Z`). That second print hooks over the mixer. The current
+  clip is wider, with a longer tongue, and is not printed yet.
 - The arm is 4 mm thick at the lip (`CLIP_ARM`) and 6.5 mm at the back plate (`CLIP_ARM_ROOT`), where the load is highest.
-- `CLIP_MARK` cuts three hexes into the back of the arm for looks; 0 leaves it plain.
+- `CLIP_MARK` cuts a row of hexes into the back of the arm for looks; 0 leaves it plain.
 - `CLIP_STUD_H` sets how hard it snaps, `CLIP_LIP` how far it reaches over the jack panel, and `CLIP_HEX_FIRST` which vents it uses.
-- `top_clip_v2.3mf` is the longer clip, and `top_clip.3mf` the first, too short one. It lies on its side, so the layers run along the arm. No supports, about 26 min and 17 g.
+- `top_clip_v3.3mf` is the current clip; `top_clip_v2.3mf` is the narrower one before it, and `top_clip.3mf` the first, too short one. It lies on its side, so the layers run along the arm. No supports, about 35 min and 24 g.
 
 ```bash
 uv run top_clip.py --views
 uv run make_3mf.py top_clip.stl --settings print_settings.json \
-  --template bambu_p1s_0.4.config --out top_clip_v2.3mf
+  --template bambu_p1s_0.4.config --out top_clip_v3.3mf
 ```
 
 ## Print settings
@@ -162,6 +164,6 @@ for a part that holds weight on a wall for years, switch the filament to PETG or
 settings and the derived sizes are translated from `mixer_sleeve.py` by the skill's
 `web/export_web.py`. The part matches smlibpy closely: 168.92 against 168.99 cm³, with small thin skins
 on either side where the two round off curves differently. It has the curved stop and end lip, the 45° bevel under
-the side lips, the slope of the walls and the 1 mm rounds. The top clip is there as a second part, and matches `top_clip.py` within 12 mm³; `CLIP_HEXES` 0 leaves it out.
+the side lips, the slope of the walls and the 1 mm rounds. The top clip is there as a second part, and matches `top_clip.py` within 18 mm³; `CLIP_HEXES` 0 leaves it out.
 The local configurator (`--serve`) shows only the sleeve, so the clip settings change nothing there. The .py stays the source of the STEP, the views and
 the printed STL.

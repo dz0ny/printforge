@@ -92,8 +92,9 @@ SIDE_MARGIN = 2.0   # Border on the short side of the side and end vents.
 END_VENTS = False   # Vents in the end stop, off because the stop carries the mixer. [0:1].
 
 # 📎 Top clip, a separate part. top_clip.py builds it. It snaps into the back vents and holds the top of the mixer.
-CLIP_HEXES = 3        # Number of vents the clip snaps into, side by side, 0 for no clip in the browser version. [0:3].
-CLIP_HEX_FIRST = 2    # First vent from the left in the second row, 2 keeps clear of the USB socket. [1:8].
+CLIP_HEXES = 4        # Number of vents the clip snaps into, side by side, 0 for no clip in the browser version. [0:5].
+CLIP_HEX_FIRST = 1    # First vent from the left in the second row, 1 centres four hexes on the MIC 2 jack. [1:6].
+CLIP_ROWS = 2         # Rows of studs, 2 makes the springy tongue longer, with more studs in the third row of vents. [1:2].
 CLIP_SIDE = 1.35      # Clip width outside the first and the last hex.
 CLIP_LIP = 7.0        # Reach of the lip from the arm. The microphone plugs start about 9 mm from the rear face. [4:8].
 CLIP_LIP_T = 4.6      # Thickness of the lip.
@@ -113,7 +114,7 @@ CLIP_TOP_R = 6.0      # Radius of the curve from the arm over into the lip.
 CLIP_ROUND = 1.7      # Radius of the tip of the lip.
 CLIP_TIP_CORNER = 3.0  # 45 degree cut at the corners of the lip and of both tongues, like the sides of a hex.
 CLIP_EDGE = 0.6       # Chamfer along both sides.
-CLIP_MARK = 0.9       # Depth of the three hexes in the back of the arm, 0 for none. [0:1.5].
+CLIP_MARK = 0.9       # Depth of the hexes in the back of the arm, 0 for none. [0:1.5].
 
 IN_D = MIX_W + 2 * CLEAR  # The sleeve fits the widest point, and the cavity follows the body.
 BOW = (MIX_W - min(MIX_W_BOTTOM, MIX_W_TOP)) / 2  # Inward bow of each cavity wall.

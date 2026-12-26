@@ -342,15 +342,17 @@ function pfModel(P, pf) {
     const rowX = P.VENT_MARGIN + P.VENT_HEX / 2 + (pitch * Math.sqrt(3)) / 2;
     const rowY = P.WALL + P.FILLET + P.VENT_MARGIN + flat / 2 + pitch / 2;
     const studs = Array.from({ length: P.CLIP_HEXES }, (_, i) => [rowX, rowY + (P.CLIP_HEX_FIRST + i) * pitch]);
+    const two = P.CLIP_ROWS > 1 && P.CLIP_HEXES > 1, row2X = two ? rowX + (pitch * Math.sqrt(3)) / 2 : rowX;
+    const all = two ? [...studs, ...studs.slice(0, -1).map(([, y]) => [row2X, y + pitch / 2])] : studs;
     const y0 = studs[0][1] - flat / 2 - P.CLIP_SIDE, y1 = studs[studs.length - 1][1] + flat / 2 + P.CLIP_SIDE;
     const xIn = P.LEN - P.CLEAR - P.MIX_D - P.CLIP_PLAY_X, xOut = xIn - P.CLIP_ARM, xRoot = xIn - P.CLIP_ARM_ROOT;
     const zLip = P.BASE + P.MIX_REAR_H + P.CLIP_PLAY_Z, zTop = zLip + P.CLIP_LIP_T, zBack = -P.CLIP_GRIP_GAP;
-    const zJaw = P.BASE + P.CLIP_GRIP_GAP, zJawTop = zJaw + P.CLIP_JAW, xTip = rowX + P.VENT_HEX / 2 + 1.5;
+    const zJaw = P.BASE + P.CLIP_GRIP_GAP, zJawTop = zJaw + P.CLIP_JAW, xTip = row2X + P.VENT_HEX / 2 + 1.5;
     const tongue = rowX - P.VENT_HEX / 2 + 0.5, zb = zBack - P.CLIP_SPRING, zr = zBack - P.CLIP_SPRING_ROOT, xLip = xIn + P.CLIP_LIP;
 
     const m = P.VENT_MARGIN, vents = hex_grid(m, P.LEN - m, P.WALL + P.FILLET + m, P.OUT_D - P.WALL - P.FILLET - m,
       hole_points().map(([x, y]) => [x, y, P.PAD_R]));
-    pf.check(studs.every(([x, y]) => vents.some(([a, b]) => Math.hypot(a - x, b - y) < 0.01)),
+    pf.check(all.every(([x, y]) => vents.some(([a, b]) => Math.hypot(a - x, b - y) < 0.01)),
       "the top clip finds no vents there: change CLIP_HEX_FIRST, or set CLIP_HEXES to 0 for no clip");
     pf.check(P.CLIP_JAW + P.CLIP_GRIP_GAP <= P.FOOT_H - 0.5, "the front tongue of the top clip does not fit under the mixer: raise FOOT_H, lower CLIP_GRIP_GAP, or set CLIP_HEXES to 0 for no clip");
     pf.check(xIn < -1, "the mixer ends inside the sleeve, so the top clip cannot reach round it: lower SLEEVE_H, raise MIX_D, or set CLIP_HEXES to 0 for no clip");
@@ -374,7 +376,7 @@ function pfModel(P, pf) {
       for (const [x, z0, z1] of [[xTip, zr - 1, zBack + 0.1], [P.CLIP_JAW_L, zJaw - 0.1, zJawTop + 0.1], [xLip, zLip - 0.1, zTop + 1]])
         cuts.push(Manifold.extrude(pf.poly([[x - c - 1, y - s], [x + 1, y - s], [x + 1, y + s * (c + 1)]]), z1 - z0).translate(0, 0, z0));
     if (P.CLIP_MARK > 0) {
-      // Three hexes in the back of the arm, square to its lean.
+      // Hexes in the back of the arm, square to its lean.
       const lean = Math.atan2(P.CLIP_ARM_ROOT - P.CLIP_ARM, zTop - zr), co = Math.cos(lean), si = Math.sin(lean);
       const z = (zr + P.CLIP_BACK_R + zTop - P.CLIP_TOP_R) / 2, x = xRoot + (z - zr) * Math.tan(lean);
       for (const [, y] of studs)
@@ -386,7 +388,7 @@ function pfModel(P, pf) {
     // Each stud is a hex with 45 degree sides, on a root that goes into the tongue. One hull makes both, so they join.
     const r = P.VENT_HEX / 2 - (P.CLIP_STUD_GAP * 2) / Math.sqrt(3), rt = r - (P.CLIP_STUD_H * 2) / Math.sqrt(3);
     const hex = Array.from({ length: 6 }, (_, i) => [r * Math.cos((i * Math.PI) / 3), r * Math.sin((i * Math.PI) / 3)]);
-    return U([part, ...studs.map(([x, y]) => Manifold.hull([[-0.5, 1], [0, 1], [P.CLIP_STUD_H, rt / r]].flatMap(([z, k]) =>
+    return U([part, ...all.map(([x, y]) => Manifold.hull([[-0.5, 1], [0, 1], [P.CLIP_STUD_H, rt / r]].flatMap(([z, k]) =>
       hex.map(([u, v]) => [x + u * k, y + v * k, zBack + z]))))]);
   }
 

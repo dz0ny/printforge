@@ -1,6 +1,6 @@
 """Removable top clip for the mixer sleeve, made with smlibpy.
 
-It pushes onto the top edge of the back plate and snaps into three back vents from behind.
+It pushes onto the top edge of the back plate and snaps into two rows of back vents from behind.
 Its arm goes round the rear of the mixer, and its lip holds the raised jack section.
 Its settings are the CLIP_ values in mixer_sleeve.py, and it uses the same frame: X runs down the slide, Y across, Z away from the wall.
 Run `uv run top_clip.py` to write the STEP and the STL.
@@ -15,6 +15,8 @@ PITCH = FLAT + ms.VENT_WEB
 ROW_X = ms.VENT_MARGIN + ms.VENT_HEX / 2 + PITCH * math.sqrt(3) / 2  # Centre of the second row of vents.
 ROW_Y = ms.WALL + ms.FILLET + ms.VENT_MARGIN + FLAT / 2 + PITCH / 2
 STUDS = [(ROW_X, ROW_Y + (ms.CLIP_HEX_FIRST + i) * PITCH) for i in range(ms.CLIP_HEXES)]
+ROW2_X = ROW_X + PITCH * math.sqrt(3) / 2 if ms.CLIP_ROWS > 1 and ms.CLIP_HEXES > 1 else ROW_X
+MORE = [(ROW2_X, y + PITCH / 2) for _, y in STUDS[:-1]] if ROW2_X > ROW_X else []  # Studs between them, one row down.
 Y0 = STUDS[0][1] - FLAT / 2 - ms.CLIP_SIDE
 Y1 = STUDS[-1][1] + FLAT / 2 + ms.CLIP_SIDE
 X_IN = ms.LEN - ms.CLEAR - ms.MIX_D - ms.CLIP_PLAY_X  # Inner face of the arm.
@@ -23,14 +25,15 @@ Z_LIP = ms.BASE + ms.MIX_REAR_H + ms.CLIP_PLAY_Z     # Underside of the lip.
 Z_TOP = Z_LIP + ms.CLIP_LIP_T
 Z_BACK = -ms.CLIP_GRIP_GAP                           # Front face of the springy tongue.
 Z_JAW = ms.BASE + ms.CLIP_GRIP_GAP
-X_TIP = ROW_X + ms.VENT_HEX / 2 + 1.5        # End of the springy tongue.
-TONGUE = ROW_X - ms.VENT_HEX / 2 + 0.5       # Springy length, from the edge of the plate to the studs.
+X_TIP = ROW2_X + ms.VENT_HEX / 2 + 1.5        # End of the springy tongue.
+TONGUE = ROW_X - ms.VENT_HEX / 2 + 0.5       # Springy length, from the edge of the plate to the first studs.
 
 
 def bend_strain(n=400):
     """Return the highest strain in the springy tongue while the studs ride over the plate.
 
-    It is a tapered beam, held at the edge of the plate and pushed back at the studs.
+    It is a tapered beam, held at the edge of the plate and pushed back at the first row of studs, the worst case:
+    the second row bends a longer beam.
     """
     h = [ms.CLIP_SPRING_ROOT + (ms.CLIP_SPRING - ms.CLIP_SPRING_ROOT) * (i + 0.5) / n for i in range(n)]
     arm = [TONGUE * (1 - (i + 0.5) / n) for i in range(n)]
@@ -42,7 +45,7 @@ def build():
     vents = ms.hex_grid(ms.VENT_MARGIN, ms.LEN - ms.VENT_MARGIN, ms.WALL + ms.FILLET + ms.VENT_MARGIN,
                         ms.OUT_D - ms.WALL - ms.FILLET - ms.VENT_MARGIN,
                         [(x, y, ms.PAD_R) for x, y in ms.hole_points()])
-    for s in STUDS:
+    for s in STUDS + MORE:
         assert any(math.dist(s, v) < 0.01 for v in vents), f"there is no vent at {s}"
     assert ms.CLIP_JAW + ms.CLIP_GRIP_GAP <= ms.FOOT_H - 0.5, "the front tongue does not fit under the mixer"
     strain = bend_strain()
@@ -78,7 +81,7 @@ def build():
             part -= Polygon(tip).extrude(z1 - z0).translate(0, 0, z0)
 
     if ms.CLIP_MARK > 0:
-        # Three hexes like the vents, in the back of the arm, with a corner up when the clip lies on its side.
+        # Hexes like the vents, in the back of the arm, with a corner up when the clip lies on its side.
         lean = math.atan2(ms.CLIP_ARM_ROOT - ms.CLIP_ARM, Z_TOP - zr)
         z = (zr + ms.CLIP_BACK_R + Z_TOP - ms.CLIP_TOP_R) / 2
         x = x_root + (z - zr) * math.tan(lean)
@@ -90,7 +93,7 @@ def build():
     # Each stud is a hex with 45 degree sides, so it snaps in and out and prints without supports.
     r = ms.VENT_HEX / 2 - ms.CLIP_STUD_GAP * 2 / math.sqrt(3)
     root = 0.5
-    for x, y in STUDS:
+    for x, y in STUDS + MORE:
         def ring(z, inset):
             return RegularPolygon(r - inset * 2 / math.sqrt(3), 6).translate(x, y, 0).on(Plane.XY.offset(z))
         part += RegularPolygon(r, 6).translate(x, y, 0).on(Plane.XY.offset(Z_BACK - root)).extrude(root)
@@ -122,7 +125,7 @@ if __name__ == "__main__":
     size = printed(clip).bbox().size
     print(f"print size {size.x:.1f} x {size.y:.1f} x {size.z:.1f} mm, volume {clip.volume / 1000:.1f} cm3")
     print(f"bends {bend_strain():.1%}, needs {-Z_BACK + max(ms.CLIP_SPRING + ms.CLIP_STUD_H + ms.CLIP_GRIP_GAP, ms.CLIP_SPRING_ROOT):.1f} mm free behind the plate, down to {X_TIP:.0f} mm from its top edge")
-    print(f"clip spans y {Y0:.1f} to {Y1:.1f}, studs at {[tuple(round(c, 1) for c in s) for s in STUDS]}")
+    print(f"clip spans y {Y0:.1f} to {Y1:.1f}, studs at {[tuple(round(c, 1) for c in s) for s in STUDS + MORE]}")
     export_step(clip, "top_clip.step")
     export_stl(printed(clip), "top_clip.stl", tolerance=0.02)
     import io
